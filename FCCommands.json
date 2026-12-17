@@ -1,0 +1,9 @@
+{
+  "Author": "Solterax",
+  "Name": "FC Commands",
+  "InternalName": "FCCommands",
+  "Punchline": "Invite nearby players and restrict /fcleave to selected characters.",
+  "Description": "Use /fcinvite First Last to start a Free Company invite. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. Review the game's confirmation before proceeding.",
+  "RepoUrl": "https://github.com/Solterax/FCCommands",
+  "Tags": ["fc", "free company", "invite"]
+}
