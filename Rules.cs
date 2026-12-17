@@ -47,4 +47,9 @@ internal static class Rules
 
     internal static bool IsLeaveDialog(IEnumerable<string> texts, string expectedPrompt, string expectedLabel)
         => ContainsText(texts, expectedPrompt) && ContainsText(texts, expectedLabel);
+
+    internal static bool CanConfirm(nint original, ushort originalId, nint current, ushort currentId,
+        bool isChecked, bool yesVisible, bool yesEnabled)
+        => original != 0 && current == original && originalId == currentId &&
+            isChecked && yesVisible && yesEnabled;
 }

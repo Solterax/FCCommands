@@ -33,7 +33,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly Config config;
     private bool open;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
-        string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false);
+        string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
+        nint DialogAddress = 0, ushort DialogId = 0);
     private Request? pending;
     private readonly List<string> registered = new();
 
@@ -52,7 +53,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         config.Characters ??= new();
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
-        Register("/fcleave", "Request to leave your FC if allowed in /fcsettings.");
+        Register("/fcleave", "Leave your FC and automatically click Yes if allowed in /fcsettings.");
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.Draw += Draw;
@@ -75,6 +76,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (ImGui.Begin("FC Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
             ImGui.TextUnformatted("Characters allowed to use /fcleave");
+            ImGui.TextUnformatted("/fcleave ticks Leave company and clicks Yes automatically.");
             ImGui.TextDisabled("Use /fcinvite First Last on any character with invite rights.");
             ImGui.Separator();
             var id = player.ContentId;
@@ -181,7 +183,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             player.ContentId != request.Owner || Company() != request.Company || (!request.AwaitingLeaveDialog && Visible("SelectYesno") != null))
         {
             pending = null;
-            Warn(request.AwaitingLeaveDialog ? "Could not verify the leave checkbox. Review the dialog manually." :
+            Warn(request.AwaitingLeaveDialog ? "Automatic leave stopped. No confirmation sent." :
                 request.SearchName != null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
             return;
         }
@@ -192,7 +194,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             pending = null;
             Warn("Leave blocked. Permission removed.");
         }
-        else if (request.AwaitingLeaveDialog) CheckLeaveDialog();
+        else if (request.AwaitingLeaveDialog) CheckLeaveDialog(request);
         else Leave(request);
     }
 
@@ -320,7 +322,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (button == null || !button->IsEnabled || button->ButtonTextNode == null) return;
         var label = Text(2587);
         if (label.Length == 0 || button->ButtonTextNode->NodeText.ToString() != label) return;
-        // Only replay the registered Leave Company click. Never answer a Yes/No dialog.
+        // Only this registered Leave Company click can arm automatic confirmation.
         for (var e = node->AtkEventManager.Event; e != null; e = e->NextEvent)
         {
             if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)status) continue;
@@ -332,9 +334,15 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
     }
 
-    private void CheckLeaveDialog()
+    private void CheckLeaveDialog(Request request)
     {
         var addon = Visible("SelectYesno");
+        if (request.DialogAddress != 0 && (addon == null || (nint)addon != request.DialogAddress ||
+            addon->Id != request.DialogId || !addon->IsReady))
+        {
+            pending = null;
+            return;
+        }
         if (addon == null || !addon->IsReady) return;
         var dialog = (AddonSelectYesno*)addon;
         var box = dialog->ConfirmCheckBox;
@@ -358,19 +366,34 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
         AddVisibleText(&addon->UldManager, texts);
         AddVisibleText(&box->UldManager, texts);
-        if (!Rules.IsLeaveDialog(texts, expectedPrompt, expectedLabel))
+        if (!Rules.IsLeaveDialog(texts, expectedPrompt, expectedLabel) ||
+            !Rules.ContainsText(new[] { prompt }, expectedPrompt))
         {
             // The addon can be visible before its labels have been populated.
-            if (pending is { } current && current.Deadline - Environment.TickCount64 > 2000) return;
+            if (request.DialogAddress == 0 && request.Deadline - Environment.TickCount64 > 2000) return;
             pending = null;
-            var missing = Rules.ContainsText(texts, expectedPrompt) ? "checkbox label" : "leave prompt";
-            Warn($"Could not verify the {missing}. Checkbox left unchanged.");
+            var missing = Rules.ContainsText(new[] { prompt }, expectedPrompt) ? "checkbox label" : "leave prompt";
+            Warn($"Could not verify the {missing}. No confirmation sent.");
             return;
         }
-        pending = null;
+        if (request.DialogAddress != 0)
+        {
+            // Update has rechecked the character, allowlist, company and deadline this frame.
+            var yes = dialog->YesButton;
+            if (!box->IsChecked) { pending = null; Warn("Leave checkbox is clear. No confirmation sent."); return; }
+            if (yes == null || yes->OwnerNode == null ||
+                !Rules.CanConfirm(request.DialogAddress, request.DialogId, (nint)addon, addon->Id,
+                    box->IsChecked, yes->OwnerNode->IsVisible(), yes->IsEnabled)) return;
+            pending = null;
+            // SelectYesno callback 0 is Yes. Never retry a potentially successful submission.
+            addon->FireCallbackInt(0);
+            return;
+        }
+
+        // Wait at least one framework update for the game to enable Yes.
+        pending = request with { DialogAddress = (nint)addon, DialogId = addon->Id };
         if (box->IsChecked) return;
 
-        // Notify the native checkbox listener, leaving Yes and No under player control.
         for (var e = box->OwnerNode->AtkEventManager.Event; e != null; e = e->NextEvent)
         {
             if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)addon) continue;

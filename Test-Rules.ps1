@@ -23,6 +23,13 @@ public static class RuleTests
             || Match(question, "Do not leave company.")
             || Match(label) || Match(question)
             || Rules.IsLeaveDialog(new[] { "" }, "", "")) throw new Exception("Leave dialog validation");
+        for (var mask = 0; mask < 32; ++mask)
+        {
+            var allowed = Rules.CanConfirm(123, 8, (mask & 1) != 0 ? 123 : 456,
+                (ushort)((mask & 2) != 0 ? 8 : 9), (mask & 4) != 0, (mask & 8) != 0, (mask & 16) != 0);
+            if (allowed != (mask == 31)) throw new Exception("Confirmation guard " + mask);
+        }
+        if (Rules.CanConfirm(0, 0, 0, 0, true, true, true)) throw new Exception("Unarmed confirmation");
         var list = new Dictionary<ulong,string>();
         if (Rules.Allowed(42, list) || Rules.Allowed(42, null)) throw new Exception("default deny");
         list[42] = "Aaa Bbb@World";
