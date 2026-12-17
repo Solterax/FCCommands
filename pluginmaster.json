@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "FC Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.1.1.0",
+    "AssemblyVersion": "1.1.2.0",
     "Description": "Use /fcinvite First Last to invite a Free Company member by name, including through Player Search for distant players. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. The plugin ticks Leave company on the verified prompt. You choose Yes or No.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -19,8 +19,8 @@
     "LoadPriority": 0,
     "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.1.1/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.1.1/FCCommands-plugin.zip",
-    "LastUpdate": "1797476411"
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.1.2/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.1.2/FCCommands-plugin.zip",
+    "LastUpdate": "1797476779"
   }
 ]

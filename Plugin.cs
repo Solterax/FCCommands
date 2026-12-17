@@ -341,17 +341,33 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (dialog->PromptText == null || box == null || box->OwnerNode == null ||
             !box->OwnerNode->IsVisible() || !box->IsEnabled) return;
 
-        var prompt = dialog->PromptText->NodeText.ToString();
-        var label = box->ButtonTextNode == null ? "" : box->ButtonTextNode->NodeText.ToString();
-        if (string.IsNullOrWhiteSpace(label) && dialog->AtkTextNode298 != null)
-            label = dialog->AtkTextNode298->NodeText.ToString();
-        if (string.IsNullOrWhiteSpace(prompt) || string.IsNullOrWhiteSpace(label)) return;
-        pending = null;
-        if (!Rules.IsLeaveDialog(prompt, label, Text(2853), Text(2909)))
+        var expectedPrompt = Text(2853);
+        var expectedLabel = Text(2909);
+        var prompt = NodeText(dialog->PromptText);
+        var label = NodeText(box->ButtonTextNode);
+        var separateLabel = NodeText(dialog->AtkTextNode298);
+        var texts = new List<string> { prompt, label, separateLabel };
+        // SelectYesno can supply the caption separately from the checkbox component.
+        // Only inspect text values belonging to this dialog.
+        for (var i = 0; addon->AtkValues != null && i < addon->AtkValuesCount; i++)
         {
-            Warn("Unexpected confirmation. Checkbox left unchanged.");
+            var value = addon->AtkValues + i;
+            if (value->Type is AtkValueType.String or AtkValueType.ManagedString or AtkValueType.ConstString
+                && value->String.Value != null)
+                texts.Add(new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(value->String.AsSpan()).ExtractText());
+        }
+        AddVisibleText(&addon->UldManager, texts);
+        AddVisibleText(&box->UldManager, texts);
+        if (!Rules.IsLeaveDialog(texts, expectedPrompt, expectedLabel))
+        {
+            // The addon can be visible before its labels have been populated.
+            if (pending is { } current && current.Deadline - Environment.TickCount64 > 2000) return;
+            pending = null;
+            var missing = Rules.ContainsText(texts, expectedPrompt) ? "checkbox label" : "leave prompt";
+            Warn($"Could not verify the {missing}. Checkbox left unchanged.");
             return;
         }
+        pending = null;
         if (box->IsChecked) return;
 
         // Notify the native checkbox listener, leaving Yes and No under player control.
@@ -364,7 +380,22 @@ public sealed unsafe class Plugin : IDalamudPlugin
             addon->ReceiveEvent(AtkEventType.ButtonClick, (int)copy.Param, &copy, &eventData);
             return;
         }
-        Warn("Please tick Leave company manually. The checkbox event was unavailable.");
+        // Some client layouts poll the checkbox state without a registered click listener.
+        box->SetChecked(true);
+    }
+
+    private static string NodeText(AtkTextNode* node) => node == null ? "" :
+        new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(node->NodeText.AsSpan()).ExtractText();
+
+    private static void AddVisibleText(AtkUldManager* manager, List<string> texts)
+    {
+        if (manager->NodeList == null) return;
+        for (var i = 0; i < manager->NodeListCount; i++)
+        {
+            var node = manager->NodeList[i];
+            if (node == null || !node->IsVisible() || node->Type != NodeType.Text) continue;
+            texts.Add(NodeText((AtkTextNode*)node));
+        }
     }
 
     public void Dispose()
@@ -376,6 +407,3 @@ public sealed unsafe class Plugin : IDalamudPlugin
         foreach (var command in registered) commands.RemoveHandler(command);
     }
 }
-
-
-
