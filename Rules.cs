@@ -52,4 +52,36 @@ internal static class Rules
         bool isChecked, bool yesVisible, bool yesEnabled)
         => original != 0 && current == original && originalId == currentId &&
             isChecked && yesVisible && yesEnabled;
+
+    internal static string? Inviter(string first, string second)
+    {
+        foreach (var value in new[] { first, second })
+        {
+            var name = value.Trim();
+            if (System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z'-]{2,15} [A-Za-z'-]{2,15}\z"))
+                return name;
+        }
+        return null;
+    }
+
+    internal enum JoinAction { Wait, Travel, Cancel }
+
+    internal sealed class JoinWait(ulong owner, long started)
+    {
+        private ulong joined;
+        private long readyAt;
+
+        internal JoinAction Poll(ulong current, ulong company, long now)
+        {
+            if (current == 0 || current != owner || now - started >= 30000 ||
+                (joined != 0 && joined != company)) return JoinAction.Cancel;
+            if (company == 0) return JoinAction.Wait;
+            if (joined == 0)
+            {
+                joined = company;
+                readyAt = now + 1500;
+            }
+            return now >= readyAt ? JoinAction.Travel : JoinAction.Wait;
+        }
+    }
 }

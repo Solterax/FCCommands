@@ -36,6 +36,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
         nint DialogAddress = 0, ushort DialogId = 0);
     private Request? pending;
+    private Rules.JoinWait? joining;
     private readonly List<string> registered = new();
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
@@ -51,6 +52,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.data = data;
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
+        Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
         Register("/fcleave", "Leave your FC and automatically click Yes if allowed in /fcsettings.");
@@ -122,6 +124,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         if (command == "/fcsettings") { Open(); return; }
         var id = player.ContentId;
+        if (joining != null) { Warn("Still waiting for FC membership."); return; }
+        if (command == "/fcaccept") { Accept(args, id); return; }
         if (command == "/fcleave" && !Rules.Allowed(id, config.Characters))
         {
             Warn("Leave blocked. This character is not allowed to use /fcleave. See /fcsettings.");
@@ -176,8 +180,62 @@ public sealed unsafe class Plugin : IDalamudPlugin
         hud->OpenContextMenuFromTarget((GameObject*)found[0].Address);
     }
 
+    // API 15 exposes the FC response method but leaves its two invitation strings unnamed.
+    // Bind by field name so a layout change cannot silently redirect a fixed offset.
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "UnkString0")]
+    private static extern ref Utf8String FirstInviteText(ref InfoProxyFreeCompanyInvite proxy);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "UnkString1")]
+    private static extern ref Utf8String SecondInviteText(ref InfoProxyFreeCompanyInvite proxy);
+
+    private void Accept(string args, ulong id)
+    {
+        if (!string.IsNullOrWhiteSpace(args)) { Warn("Usage: /fcaccept"); return; }
+        if (id == 0 || objects.LocalPlayer == null || InfoProxyFreeCompany.Instance() == null)
+        {
+            Warn("Wait until your character has loaded.");
+            return;
+        }
+        if (pending != null) { Warn("Finish the current FC request first."); return; }
+        if (Company() != 0) { Warn("You already belong to a Free Company."); return; }
+        var invite = InfoProxyFreeCompanyInvite.Instance();
+        if (invite == null) { Warn("FC invitations are unavailable."); return; }
+        string? inviter;
+        try
+        {
+            var first = new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(FirstInviteText(ref *invite).AsSpan()).ExtractText();
+            var second = new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(SecondInviteText(ref *invite).AsSpan()).ExtractText();
+            inviter = Rules.Inviter(first, second);
+        }
+        catch (MissingFieldException)
+        {
+            Warn("This game version does not expose the expected FC invitation fields.");
+            return;
+        }
+        if (inviter == null) { Warn("No pending FC invitation found."); return; }
+        if (!invite->RespondToInvitation(inviter, true))
+        {
+            Warn("The game did not accept the FC invitation. It may have expired.");
+            return;
+        }
+        joining = new Rules.JoinWait(id, Environment.TickCount64);
+        chat.Print("[FC Commands] Waiting for FC membership before running /li fc.");
+    }
+
     private void Update(IFramework _)
     {
+        if (joining is { } wait)
+        {
+            var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
+                Company(), Environment.TickCount64);
+            if (action == Rules.JoinAction.Wait) return;
+            joining = null;
+            if (action == Rules.JoinAction.Cancel)
+                Warn("FC membership was not confirmed for this character. Skipped /li fc.");
+            else if (!commands.ProcessCommand("/li fc"))
+                Warn("Joined the FC, but /li fc was unavailable. Check that Lifestream is enabled.");
+            return;
+        }
         if (pending is not { } request) return;
         if (Environment.TickCount64 >= request.Deadline || objects.LocalPlayer == null ||
             player.ContentId != request.Owner || Company() != request.Company || (!request.AwaitingLeaveDialog && Visible("SelectYesno") != null))

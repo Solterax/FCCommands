@@ -30,6 +30,19 @@ public static class RuleTests
             if (allowed != (mask == 31)) throw new Exception("Confirmation guard " + mask);
         }
         if (Rules.CanConfirm(0, 0, 0, 0, true, true, true)) throw new Exception("Unarmed confirmation");
+        if (Rules.Inviter("", "") != null || Rules.Inviter("","Aaa O'brien") != "Aaa O'brien"
+            || Rules.Inviter("First Last", "Other Text") != "First Last") throw new Exception("Invitation name");
+        var wait = new Rules.JoinWait(42, 0);
+        if (wait.Poll(42, 0, 100) != Rules.JoinAction.Wait ||
+            wait.Poll(42, 123, 500) != Rules.JoinAction.Wait ||
+            wait.Poll(42, 123, 1999) != Rules.JoinAction.Wait ||
+            wait.Poll(42, 123, 2000) != Rules.JoinAction.Travel ||
+            wait.Poll(42, 124, 2100) != Rules.JoinAction.Cancel ||
+            wait.Poll(42, 0, 2100) != Rules.JoinAction.Cancel ||
+            wait.Poll(43, 123, 2100) != Rules.JoinAction.Cancel ||
+            wait.Poll(0, 123, 2100) != Rules.JoinAction.Cancel ||
+            new Rules.JoinWait(42, 0).Poll(42, 0, 30000) != Rules.JoinAction.Cancel)
+            throw new Exception("Travel sequencing");
         var list = new Dictionary<ulong,string>();
         if (Rules.Allowed(42, list) || Rules.Allowed(42, null)) throw new Exception("default deny");
         list[42] = "Aaa Bbb@World";
@@ -45,4 +58,4 @@ public static class RuleTests
 }
 "@)
 [FCCommands.RuleTests]::Run()
-"Dialog, permission, search and name checks passed"
+"Invitation, travel, dialog, permission, search and name checks passed"
