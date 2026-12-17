@@ -33,7 +33,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly Config config;
     private bool open;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
-        string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false);
+        string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false);
     private Request? pending;
     private readonly List<string> registered = new();
 
@@ -178,10 +178,11 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         if (pending is not { } request) return;
         if (Environment.TickCount64 >= request.Deadline || objects.LocalPlayer == null ||
-            player.ContentId != request.Owner || Company() != request.Company || Visible("SelectYesno") != null)
+            player.ContentId != request.Owner || Company() != request.Company || (!request.AwaitingLeaveDialog && Visible("SelectYesno") != null))
         {
             pending = null;
-            Warn(request.SearchName != null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
+            Warn(request.AwaitingLeaveDialog ? "Could not verify the leave checkbox. Review the dialog manually." :
+                request.SearchName != null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
             return;
         }
         if (request.SearchName != null) SearchResult(request);
@@ -191,7 +192,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
             pending = null;
             Warn("Leave blocked. Permission removed.");
         }
-        else Leave();
+        else if (request.AwaitingLeaveDialog) CheckLeaveDialog();
+        else Leave(request);
     }
 
     private string Text(uint row) => data.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRow(row).Text.ExtractText();
@@ -308,7 +310,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         Warn("Invite to Company unavailable. Check your FC rights and the player's eligibility.");
     }
 
-    private void Leave()
+    private void Leave(Request request)
     {
         var status = Visible("FreeCompanyStatus");
         if (status == null || !status->IsReady) return;
@@ -322,12 +324,47 @@ public sealed unsafe class Plugin : IDalamudPlugin
         for (var e = node->AtkEventManager.Event; e != null; e = e->NextEvent)
         {
             if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)status) continue;
-            pending = null;
+            pending = request with { AwaitingLeaveDialog = true, Deadline = Environment.TickCount64 + 3000 };
             var copy = *e;
             AtkEventData eventData = default;
             status->ReceiveEvent(AtkEventType.ButtonClick, (int)e->Param, &copy, &eventData);
             return;
         }
+    }
+
+    private void CheckLeaveDialog()
+    {
+        var addon = Visible("SelectYesno");
+        if (addon == null || !addon->IsReady) return;
+        var dialog = (AddonSelectYesno*)addon;
+        var box = dialog->ConfirmCheckBox;
+        if (dialog->PromptText == null || box == null || box->OwnerNode == null ||
+            !box->OwnerNode->IsVisible() || !box->IsEnabled) return;
+
+        var prompt = dialog->PromptText->NodeText.ToString();
+        var label = box->ButtonTextNode == null ? "" : box->ButtonTextNode->NodeText.ToString();
+        if (string.IsNullOrWhiteSpace(label) && dialog->AtkTextNode298 != null)
+            label = dialog->AtkTextNode298->NodeText.ToString();
+        if (string.IsNullOrWhiteSpace(prompt) || string.IsNullOrWhiteSpace(label)) return;
+        pending = null;
+        if (!Rules.IsLeaveDialog(prompt, label, Text(2853), Text(2909)))
+        {
+            Warn("Unexpected confirmation. Checkbox left unchanged.");
+            return;
+        }
+        if (box->IsChecked) return;
+
+        // Notify the native checkbox listener, leaving Yes and No under player control.
+        for (var e = box->OwnerNode->AtkEventManager.Event; e != null; e = e->NextEvent)
+        {
+            if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)addon) continue;
+            var copy = *e;
+            AtkEventData eventData = default;
+            box->SetChecked(true);
+            addon->ReceiveEvent(AtkEventType.ButtonClick, (int)copy.Param, &copy, &eventData);
+            return;
+        }
+        Warn("Please tick Leave company manually. The checkbox event was unavailable.");
     }
 
     public void Dispose()
@@ -339,5 +376,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
         foreach (var command in registered) commands.RemoveHandler(command);
     }
 }
+
 
 

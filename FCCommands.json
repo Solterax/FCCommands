@@ -3,8 +3,9 @@
   "Name": "FC Commands",
   "InternalName": "FCCommands",
   "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
-  "Description": "Use /fcinvite First Last to invite a Free Company member by name, including through Player Search for distant players. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. Review the game's confirmation before proceeding.",
+  "Description": "Use /fcinvite First Last to invite a Free Company member by name, including through Player Search for distant players. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. The plugin ticks Leave company on the verified prompt. You choose Yes or No.",
   "RepoUrl": "https://github.com/Solterax/FCCommands",
   "Tags": ["fc", "free company", "invite"]
 }
+
 

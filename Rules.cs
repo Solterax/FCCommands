@@ -28,5 +28,12 @@ internal static class Rules
         var term = filter == "forename" ? words[0] : words[1];
         return $"/search {filter} \"{term}\" JA EN FR DE";
     }
+    internal static bool IsLeaveDialog(string prompt, string label, string expectedPrompt, string expectedLabel)
+    {
+        static string Normalize(string s) => string.Join(" ", s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return !string.IsNullOrWhiteSpace(expectedPrompt) && !string.IsNullOrWhiteSpace(expectedLabel)
+            && Normalize(prompt) == Normalize(expectedPrompt) && Normalize(label) == Normalize(expectedLabel);
+    }
 }
+
 

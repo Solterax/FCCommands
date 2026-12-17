@@ -12,6 +12,12 @@ public static class RuleTests
             throw new Exception("forename search");
         foreach (var invalid in new[] {"First", "Aaa Bbb@Other", "Ab Cd@World@World", "Ab Cd\n/echo", "Ab <t>", "Ab Cd Extra", "Ab \"Cd\"/sea"})
             if (Rules.SearchCommand(invalid, "World", out _) != null) throw new Exception(invalid);
+        const string question = "Leave the free company? Your retainer will remain on estate grounds.";
+        const string label = "Leave company.";
+        if (!Rules.IsLeaveDialog(question.Replace("will remain","will\nremain"), label, question, label)
+            || Rules.IsLeaveDialog("Discharge a member?", label, question, label)
+            || Rules.IsLeaveDialog(question, "Discharge from company.", question, label)
+            || Rules.IsLeaveDialog("", "", "", "")) throw new Exception("Leave dialog validation");
         var list = new Dictionary<ulong,string>();
         if (Rules.Allowed(42, list) || Rules.Allowed(42, null)) throw new Exception("default deny");
         list[42] = "Aaa Bbb@World";
@@ -27,5 +33,6 @@ public static class RuleTests
 }
 "@)
 [FCCommands.RuleTests]::Run()
-"Permission, search and name checks passed"
+"Dialog, permission, search and name checks passed"
+
 
