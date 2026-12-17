@@ -12,6 +12,16 @@ public static class RuleTests
             throw new Exception("forename search");
         foreach (var invalid in new[] {"First", "Aaa Bbb@Other", "Ab Cd@World@World", "Ab Cd\n/echo", "Ab <t>", "Ab Cd Extra", "Ab \"Cd\"/sea"})
             if (Rules.SearchCommand(invalid, "World", out _) != null) throw new Exception(invalid);
+        const string invite = "Invite  to your free company?";
+        bool Confirm(string prompt) => Rules.IsInvitePrompt(prompt, "first last", invite, "Invite ");
+        if (Rules.SearchDelayMs != 1000 || !Confirm("Invite First Last to your free company?")
+            || Confirm("Invite First Lastname to your free company?")
+            || Confirm("Invite First Last to your party?")
+            || Confirm("Leave the free company?")
+            || Confirm("Invite Other Player to your free company?")
+            || !Rules.IsInvitePrompt("First Last in die Freie Gesellschaft einladen?", "First Last",
+                " in die Freie Gesellschaft einladen?", ""))
+            throw new Exception("Invite confirmation");
         const string question = "Leave the free company? Your retainer will remain on estate grounds.";
         const string label = "Leave company.";
         bool Match(params string[] values) => Rules.IsLeaveDialog(values, question, label);

@@ -29,6 +29,16 @@ internal static class Rules
         return $"/search {filter} \"{term}\" JA EN FR DE";
     }
 
+    internal const int SearchDelayMs = 1000;
+
+    internal static bool IsInvitePrompt(string prompt, string? name, string template, string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(template) ||
+            !template.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var expected = template.Insert(prefix.Length, name);
+        return string.Equals(Normalize(prompt), Normalize(expected), StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string Normalize(string s)
     {
         var plain = System.Text.RegularExpressions.Regex.Replace(s, @"[\p{Cf}\u00AD]", "");

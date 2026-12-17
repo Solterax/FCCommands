@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "FC Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.3.0.0",
-    "Description": "Use /fcinvite First Last to invite a Free Company member by name, including through Player Search for distant players. Use /fcaccept to accept a pending FC invite and run /li fc after joining. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. For allowed characters, /fcleave automatically ticks Leave company and clicks Yes. Existing permissions apply.",
+    "AssemblyVersion": "1.3.1.0",
+    "Description": "Use /fcinvite First Last to invite a player by name. Player Search waits one second for FC status to refresh. The plugin confirms the matching invite automatically. Use /fcaccept to accept a pending FC invite and run /li fc after joining. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. For allowed characters, /fcleave automatically ticks Leave company and clicks Yes. Existing permissions apply.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -19,9 +19,9 @@
     "LoadPriority": 0,
     "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.3.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.3.0/FCCommands-plugin.zip",
-    "LastUpdate": "1797477406",
-    "Changelog": "Use /fcaccept to accept a pending FC invite and run /li fc once membership is confirmed. Travel requires Lifestream."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.3.1/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.3.1/FCCommands-plugin.zip",
+    "LastUpdate": "1797477711",
+    "Changelog": "/fcinvite waits one second for FC status to refresh in Player Search and automatically clicks Yes on the matching FC invite."
   }
 ]

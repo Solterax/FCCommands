@@ -34,7 +34,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private bool open;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
         string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
-        nint DialogAddress = 0, ushort DialogId = 0);
+        nint DialogAddress = 0, ushort DialogId = 0, bool AwaitingInviteDialog = false);
     private Request? pending;
     private Rules.JoinWait? joining;
     private readonly List<string> registered = new();
@@ -176,7 +176,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (found.Length > 1) { Warn("Multiple matches. Invite cancelled."); return; }
         var hud = AgentHUD.Instance();
         if (hud == null) { Warn("Player menu unavailable."); return; }
-        pending = request with { Target = found[0].EntityId };
+        pending = request with { Target = found[0].EntityId, SearchName = found[0].Name.TextValue };
         hud->OpenContextMenuFromTarget((GameObject*)found[0].Address);
     }
 
@@ -238,15 +238,17 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
         if (pending is not { } request) return;
         if (Environment.TickCount64 >= request.Deadline || objects.LocalPlayer == null ||
-            player.ContentId != request.Owner || Company() != request.Company || (!request.AwaitingLeaveDialog && Visible("SelectYesno") != null))
+            player.ContentId != request.Owner || Company() != request.Company || (!request.AwaitingLeaveDialog && !request.AwaitingInviteDialog && Visible("SelectYesno") != null))
         {
             pending = null;
-            Warn(request.AwaitingLeaveDialog ? "Automatic leave stopped. No confirmation sent." :
-                request.SearchName != null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
+            Warn(request.AwaitingInviteDialog ? "Invite confirmation timed out or the character or FC changed. No confirmation sent." :
+                request.AwaitingLeaveDialog ? "Automatic leave stopped. No confirmation sent." :
+                request.SearchName != null && request.Target == null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
             return;
         }
-        if (request.SearchName != null) SearchResult(request);
-        else if (request.Target is uint target) Invite(target, 0);
+        if (request.AwaitingInviteDialog) ConfirmInvite(request);
+        else if (request.Target.HasValue) Invite(request);
+        else if (request.SearchName != null) SearchResult(request);
         else if (!Rules.Allowed(request.Owner, config.Characters))
         {
             pending = null;
@@ -280,18 +282,22 @@ public sealed unsafe class Plugin : IDalamudPlugin
             Warn("Search result changed. Invite cancelled.");
             return;
         }
-        if (Visible("ContextMenu") != null)
-        {
-            Invite(null, cid);
-            return;
-        }
         var now = Environment.TickCount64;
         if (request.ResultId == 0)
         {
-            pending = request with { ResultId = cid, ClickTime = now + 350, Deadline = now + 15000 };
+            // Cached search entries can exist before the new window is visible.
+            if (SearchWindow() == null && Visible("ContextMenu") == null) return;
+            // Let the Company column refresh after a recent FC departure.
+            pending = request with { ResultId = cid, ClickTime = now + Rules.SearchDelayMs, Deadline = now + 15000 };
             return;
         }
-        if (now < request.ClickTime || request.Prompted) return;
+        if (now < request.ClickTime) return;
+        if (Visible("ContextMenu") != null)
+        {
+            Invite(request);
+            return;
+        }
+        if (request.Prompted) return;
         if (request.ClickTime != 0 && OpenSearchRow(index, search->EntryCount))
         {
             pending = request with { ClickTime = 0 };
@@ -302,15 +308,21 @@ public sealed unsafe class Plugin : IDalamudPlugin
         chat.Print($"[FC Commands] Right-click {request.SearchName} in Player Search to continue the invite.");
     }
 
-    private static bool OpenSearchRow(int index, uint count)
+    private static AtkUnitBase* SearchWindow()
     {
         var module = AgentModule.Instance();
         var units = RaptureAtkUnitManager.Instance();
-        if (module == null || units == null) return false;
+        if (module == null || units == null) return null;
         var agent = module->GetAgentByInternalId(AgentId.Search);
-        if (agent == null || !agent->IsAgentActive() || agent->GetAddonId() == 0) return false;
+        if (agent == null || !agent->IsAgentActive() || agent->GetAddonId() == 0) return null;
         var addon = units->GetAddonById((ushort)agent->GetAddonId());
-        if (addon == null || !addon->IsVisible || !addon->IsReady) return false;
+        return addon != null && addon->IsVisible && addon->IsReady ? addon : null;
+    }
+
+    private static bool OpenSearchRow(int index, uint count)
+    {
+        var addon = SearchWindow();
+        if (addon == null) return false;
         // The SocialList layout uses node 14 for its player list.
         var node = addon->GetNodeById(14);
         if (node == null || !node->IsVisible()) return false;
@@ -333,14 +345,14 @@ public sealed unsafe class Plugin : IDalamudPlugin
         return false;
     }
 
-    private void Invite(uint? target, ulong resultId)
+    private void Invite(Request request)
     {
         var menu = Visible("ContextMenu");
         if (menu == null || !menu->IsReady) return;
         pending = null;
         var agent = AgentContext.Instance();
-        if (agent == null || (target.HasValue ? agent->TargetObjectId.ObjectId != target.Value
-            : resultId == 0 || agent->TargetContentId != resultId))
+        if (agent == null || (request.Target.HasValue ? agent->TargetObjectId.ObjectId != request.Target.Value
+            : request.ResultId == 0 || agent->TargetContentId != request.ResultId))
         {
             Warn("Player menu target changed. Invite cancelled.");
             return;
@@ -363,11 +375,37 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     args[j] = default;
                     args[j].SetInt(j == 1 ? i : 0);
                 }
+                pending = request with { AwaitingInviteDialog = true, Deadline = Environment.TickCount64 + 5000 };
                 menu->FireCallback(5, args, true);
                 return;
             }
         }
         Warn("Invite to Company unavailable. Check your FC rights and the player's eligibility.");
+    }
+
+    private void ConfirmInvite(Request request)
+    {
+        var addon = Visible("SelectYesno");
+        if (addon == null || !addon->IsReady) return;
+        var dialog = (AddonSelectYesno*)addon;
+        var prompt = NodeText(dialog->PromptText);
+        if (string.IsNullOrWhiteSpace(prompt)) return;
+
+        // Addon 2872 embeds the target name in its first conditional SeString payload.
+        var template = data.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRow(2872).Text;
+        var raw = template.Data.Span;
+        var slot = raw.IndexOf((byte)2);
+        var prefix = slot < 0 ? "" : System.Text.Encoding.UTF8.GetString(raw[..slot]);
+        if (slot < 0 || !Rules.IsInvitePrompt(prompt, request.SearchName, template.ExtractText(), prefix))
+        {
+            pending = null;
+            Warn("The confirmation did not match the requested FC invite. No confirmation sent.");
+            return;
+        }
+        var yes = dialog->YesButton;
+        if (yes == null || yes->OwnerNode == null || !yes->OwnerNode->IsVisible() || !yes->IsEnabled) return;
+        pending = null;
+        addon->FireCallbackInt(0);
     }
 
     private void Leave(Request request)
