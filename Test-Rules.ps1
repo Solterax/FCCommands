@@ -6,6 +6,12 @@ public static class RuleTests
 {
     public static void Run()
     {
+        if (Rules.SearchCommand("Aaa O'brien@World","World",out var full) != "/search surname \"O'brien\" JA EN FR DE"
+            || full != "Aaa O'brien") throw new Exception("surname search");
+        if (Rules.SearchCommand("Abc-def Ghi","World",out _) != "/search forename \"Abc-def\" JA EN FR DE")
+            throw new Exception("forename search");
+        foreach (var invalid in new[] {"First", "Aaa Bbb@Other", "Ab Cd@World@World", "Ab Cd\n/echo", "Ab <t>", "Ab Cd Extra", "Ab \"Cd\"/sea"})
+            if (Rules.SearchCommand(invalid, "World", out _) != null) throw new Exception(invalid);
         var list = new Dictionary<ulong,string>();
         if (Rules.Allowed(42, list) || Rules.Allowed(42, null)) throw new Exception("default deny");
         list[42] = "Aaa Bbb@World";
@@ -21,4 +27,5 @@ public static class RuleTests
 }
 "@)
 [FCCommands.RuleTests]::Run()
-"Permission and name checks passed"
+"Permission, search and name checks passed"
+

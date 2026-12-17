@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "FC Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.0.0.0",
-    "Description": "Use /fcinvite First Last to start a Free Company invite. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. Review the game's confirmation before proceeding.",
+    "AssemblyVersion": "1.1.0.0",
+    "Description": "Use /fcinvite First Last to invite a Free Company member by name, including through Player Search for distant players. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. Review the game's confirmation before proceeding.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -17,10 +17,10 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Invite nearby players and restrict /fcleave to selected characters.",
+    "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.0.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.0.0/FCCommands-plugin.zip",
-    "LastUpdate": "1797475943"
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.1.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.1.0/FCCommands-plugin.zip",
+    "LastUpdate": "1797476191"
   }
 ]

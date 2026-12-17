@@ -11,4 +11,22 @@ internal static class Rules
         return query.Equals(name, StringComparison.OrdinalIgnoreCase)
             || query.Equals($"{name}@{world}", StringComparison.OrdinalIgnoreCase);
     }
+
+    internal static string? SearchCommand(string input, string world, out string name)
+    {
+        name = input.Trim().Trim('"');
+        var parts = name.Split('@');
+        if (parts.Length > 2 || parts.Length == 2 &&
+            !parts[1].Equals(world, StringComparison.OrdinalIgnoreCase)) return null;
+        name = parts[0];
+        var words = name.Split(' ');
+        if (words.Length != 2 || name.Length > 21 ||
+            Array.Exists(words, word => word.Length is < 2 or > 15 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(word, @"\A[A-Za-z'-]+\z"))) return null;
+        // Player Search accepts one name filter. Use the more specific part.
+        var filter = words[0].Length > words[1].Length ? "forename" : "surname";
+        var term = filter == "forename" ? words[0] : words[1];
+        return $"/search {filter} \"{term}\" JA EN FR DE";
+    }
 }
+

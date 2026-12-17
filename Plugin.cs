@@ -1,3 +1,5 @@
+using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Client.System.String;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Configuration;
 using Dalamud.Game.Command;
@@ -30,7 +32,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly IDataManager data;
     private readonly Config config;
     private bool open;
-    private record Request(ulong Owner, ulong Company, uint? Target, long Deadline);
+    private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
+        string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false);
     private Request? pending;
     private readonly List<string> registered = new();
 
@@ -48,7 +51,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
-        Register("/fcinvite", "First Last[@HomeWorld] - invite a nearby player to your FC.");
+        Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
         Register("/fcleave", "Request to leave your FC if allowed in /fcsettings.");
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
@@ -143,14 +146,28 @@ public sealed unsafe class Plugin : IDalamudPlugin
             return;
         }
         if (string.IsNullOrWhiteSpace(args)) { Warn("Usage: /fcinvite First Last[@HomeWorld]"); return; }
-        var found = objects.OfType<IPlayerCharacter>().Where(p => p.IsTargetable &&
-            p.EntityId != me.EntityId && Rules.Matches(args, p.Name.TextValue, p.HomeWorld.Value.Name.ToString()))
-            .DistinctBy(p => p.EntityId).Take(2).ToArray();
-        if (found.Length != 1)
+        var search = Rules.SearchCommand(args, me.HomeWorld.Value.Name.ToString(), out var name);
+        if (search == null || name.Equals(me.Name.TextValue, StringComparison.OrdinalIgnoreCase))
         {
-            Warn(found.Length == 0 ? "No nearby player matches that name." : "Multiple matches. Use First Last@HomeWorld.");
+            Warn("Enter another character's full name on your home world. Use /fcinvite First Last.");
             return;
         }
+        var found = objects.OfType<IPlayerCharacter>().Where(p => p.IsTargetable &&
+            p.HomeWorld.RowId == me.HomeWorld.RowId && p.EntityId != me.EntityId && Rules.Matches(args, p.Name.TextValue, p.HomeWorld.Value.Name.ToString()))
+            .DistinctBy(p => p.EntityId).Take(2).ToArray();
+        if (found.Length == 0)
+        {
+            var ui = UIModule.Instance();
+            if (ui == null || InfoProxySearch.Instance() == null) { Warn("Player Search unavailable."); return; }
+            var line = new Utf8String(search);
+            try { ui->ProcessChatBoxEntry(&line, 0, false); }
+            finally { line.Dtor(); }
+            pending = request with { SearchName = name, World = (ushort)me.HomeWorld.RowId,
+                Deadline = Environment.TickCount64 + 15000 };
+            chat.Print($"[FC Commands] Searching for {name}...");
+            return;
+        }
+        if (found.Length > 1) { Warn("Multiple matches. Invite cancelled."); return; }
         var hud = AgentHUD.Instance();
         if (hud == null) { Warn("Player menu unavailable."); return; }
         pending = request with { Target = found[0].EntityId };
@@ -164,10 +181,11 @@ public sealed unsafe class Plugin : IDalamudPlugin
             player.ContentId != request.Owner || Company() != request.Company || Visible("SelectYesno") != null)
         {
             pending = null;
-            Warn(request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
+            Warn(request.SearchName != null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
             return;
         }
-        if (request.Target is uint target) Invite(target);
+        if (request.SearchName != null) SearchResult(request);
+        else if (request.Target is uint target) Invite(target, 0);
         else if (!Rules.Allowed(request.Owner, config.Characters))
         {
             pending = null;
@@ -178,13 +196,89 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private string Text(uint row) => data.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRow(row).Text.ExtractText();
 
-    private void Invite(uint target)
+    private void SearchResult(Request request)
+    {
+        var search = InfoProxySearch.Instance();
+        if (search == null || search->EntryCount is 0 or > 200 || search->CharData == null) return;
+        var index = -1;
+        ulong cid = 0;
+        for (uint i = 0; i < search->EntryCount; i++)
+        {
+            var row = search->GetEntry(i);
+            if (row == null || row->HomeWorld != request.World || row->ContentId == 0 ||
+                !row->NameString.Equals(request.SearchName, StringComparison.OrdinalIgnoreCase)) continue;
+            if (index >= 0) { pending = null; Warn("Multiple search matches. Invite cancelled."); return; }
+            index = (int)i;
+            cid = row->ContentId;
+        }
+        if (index < 0 || cid == request.Owner) return;
+        if (request.ResultId != 0 && request.ResultId != cid)
+        {
+            pending = null;
+            Warn("Search result changed. Invite cancelled.");
+            return;
+        }
+        if (Visible("ContextMenu") != null)
+        {
+            Invite(null, cid);
+            return;
+        }
+        var now = Environment.TickCount64;
+        if (request.ResultId == 0)
+        {
+            pending = request with { ResultId = cid, ClickTime = now + 350, Deadline = now + 15000 };
+            return;
+        }
+        if (now < request.ClickTime || request.Prompted) return;
+        if (request.ClickTime != 0 && OpenSearchRow(index, search->EntryCount))
+        {
+            pending = request with { ClickTime = 0 };
+            return;
+        }
+        if (request.Deadline - now > 13000) return;
+        pending = request with { Prompted = true };
+        chat.Print($"[FC Commands] Right-click {request.SearchName} in Player Search to continue the invite.");
+    }
+
+    private static bool OpenSearchRow(int index, uint count)
+    {
+        var module = AgentModule.Instance();
+        var units = RaptureAtkUnitManager.Instance();
+        if (module == null || units == null) return false;
+        var agent = module->GetAgentByInternalId(AgentId.Search);
+        if (agent == null || !agent->IsAgentActive() || agent->GetAddonId() == 0) return false;
+        var addon = units->GetAddonById((ushort)agent->GetAddonId());
+        if (addon == null || !addon->IsVisible || !addon->IsReady) return false;
+        // The SocialList layout uses node 14 for its player list.
+        var node = addon->GetNodeById(14);
+        if (node == null || !node->IsVisible()) return false;
+        var list = node->GetAsAtkComponentList();
+        if (list == null || list->GetItemCount() != count) return false;
+        var renderer = list->GetItemRenderer(index);
+        if (renderer == null) return false;
+        for (var e = node->AtkEventManager.Event; e != null; e = e->NextEvent)
+        {
+            if (e->State.EventType != AtkEventType.ListItemClick || e->Listener != (AtkEventListener*)addon) continue;
+            var copy = *e;
+            AtkEventData data = default;
+            data.ListItemData.ListItemRenderer = renderer;
+            data.ListItemData.SelectedIndex = index;
+            data.ListItemData.HoveredItemIndex3 = (short)index;
+            data.ListItemData.MouseButtonId = 1;
+            addon->ReceiveEvent(AtkEventType.ListItemClick, (int)e->Param, &copy, &data);
+            return true;
+        }
+        return false;
+    }
+
+    private void Invite(uint? target, ulong resultId)
     {
         var menu = Visible("ContextMenu");
         if (menu == null || !menu->IsReady) return;
         pending = null;
         var agent = AgentContext.Instance();
-        if (agent == null || agent->TargetObjectId.ObjectId != target)
+        if (agent == null || (target.HasValue ? agent->TargetObjectId.ObjectId != target.Value
+            : resultId == 0 || agent->TargetContentId != resultId))
         {
             Warn("Player menu target changed. Invite cancelled.");
             return;
@@ -245,4 +339,5 @@ public sealed unsafe class Plugin : IDalamudPlugin
         foreach (var command in registered) commands.RemoveHandler(command);
     }
 }
+
 
