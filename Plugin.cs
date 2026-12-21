@@ -34,7 +34,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private bool open;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
         string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
-        nint DialogAddress = 0, ushort DialogId = 0, bool AwaitingInviteDialog = false);
+        nint DialogAddress = 0, ushort DialogId = 0, bool AwaitingInviteDialog = false, bool InfoRequested = false);
     private Request? pending;
     private Rules.JoinWait? joining;
     private readonly List<string> registered = new();
@@ -148,7 +148,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             var agent = AgentFreeCompany.Instance();
             if (agent == null) { Warn("FC window unavailable."); return; }
             if (Visible("FreeCompany") == null) agent->Show();
-            pending = request;
+            pending = request with { Deadline = Environment.TickCount64 + 8000 };
             return;
         }
         if (string.IsNullOrWhiteSpace(args)) { Warn("Usage: /fcinvite First Last[@HomeWorld]"); return; }
@@ -243,7 +243,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             pending = null;
             Warn(request.AwaitingInviteDialog ? "Invite confirmation timed out or the character or FC changed. No confirmation sent." :
                 request.AwaitingLeaveDialog ? "Automatic leave stopped. No confirmation sent." :
-                request.SearchName != null && request.Target == null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled. Open the FC Info tab and retry." : "Invite cancelled.");
+                request.SearchName != null && request.Target == null ? "Search invite cancelled. Check that the player is online and visible in Player Search." : request.Target == null ? "Leave cancelled before confirmation. The FC window was unavailable or the request changed." : "Invite cancelled.");
             return;
         }
         if (request.AwaitingInviteDialog) ConfirmInvite(request);
@@ -408,10 +408,39 @@ public sealed unsafe class Plugin : IDalamudPlugin
         addon->FireCallbackInt(0);
     }
 
+    private void SelectInfo(Request request)
+    {
+        if (request.InfoRequested) return;
+        var window = Visible("FreeCompany");
+        if (window == null || !window->IsReady) return;
+
+        // FreeCompany.uld uses radio node 27 for Info, with localized Addon text 2558.
+        var node = window->GetNodeById(Rules.InfoNode);
+        if (node == null || !node->IsVisible()) return;
+        var tab = node->GetAsAtkComponentRadioButton();
+        if (tab == null || !tab->IsEnabled || tab->IsSelected) return;
+        if (!Rules.IsInfoTab(NodeText(tab->ButtonTextNode), Text(Rules.InfoText))) return;
+
+        for (var e = node->AtkEventManager.Event; e != null; e = e->NextEvent)
+        {
+            if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)window) continue;
+            var copy = *e;
+            AtkEventData eventData = default;
+            pending = request with { InfoRequested = true, Deadline = Environment.TickCount64 + 6000 };
+            tab->SetChecked(true);
+            window->ReceiveEvent(AtkEventType.ButtonClick, (int)copy.Param, &copy, &eventData);
+            return;
+        }
+    }
+
     private void Leave(Request request)
     {
         var status = Visible("FreeCompanyStatus");
-        if (status == null || !status->IsReady) return;
+        if (status == null || !status->IsReady)
+        {
+            SelectInfo(request);
+            return;
+        }
         var node = status->GetNodeById(64);
         if (node == null || !node->IsVisible()) return;
         var button = node->GetAsAtkComponentButton();

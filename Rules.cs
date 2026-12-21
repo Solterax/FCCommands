@@ -29,6 +29,13 @@ internal static class Rules
         return $"/search {filter} \"{term}\" JA EN FR DE";
     }
 
+    internal const uint InfoNode = 27;
+    internal const uint InfoText = 2558;
+
+    internal static bool IsInfoTab(string label, string expected)
+        => !string.IsNullOrWhiteSpace(expected) &&
+            string.Equals(label.Trim(), expected.Trim(), StringComparison.OrdinalIgnoreCase);
+
     internal const int SearchDelayMs = 1000;
 
     internal static bool IsInvitePrompt(string prompt, string? name, string template, string prefix)

@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "FC Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.3.1.0",
-    "Description": "Use /fcinvite First Last to invite a player by name. Player Search waits one second for FC status to refresh. The plugin confirms the matching invite automatically. Use /fcaccept to accept a pending FC invite and run /li fc after joining. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. For allowed characters, /fcleave automatically ticks Leave company and clicks Yes. Existing permissions apply.",
+    "AssemblyVersion": "1.3.2.0",
+    "Description": "Use /fcinvite First Last to invite a player by name. Player Search waits one second for FC status to refresh. The plugin confirms the matching invite automatically. Use /fcaccept to accept a pending FC invite and run /li fc after joining. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. For allowed characters, /fcleave automatically selects Info, ticks Leave company and clicks Yes. Existing permissions apply.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -19,9 +19,9 @@
     "LoadPriority": 0,
     "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.3.1/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.3.1/FCCommands-plugin.zip",
-    "LastUpdate": "1797477711",
-    "Changelog": "/fcinvite waits one second for FC status to refresh in Player Search and automatically clicks Yes on the matching FC invite."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.3.2/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.3.2/FCCommands-plugin.zip",
+    "LastUpdate": "1797827056",
+    "Changelog": "/fcleave automatically selects the Info tab when another Free Company tab is open. Leave permissions and automatic confirmation still apply."
   }
 ]
