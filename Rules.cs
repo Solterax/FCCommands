@@ -134,4 +134,11 @@ internal static class Rules
             return "Third-party repository (URL unavailable)";
         return url.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
     }
+
+    internal static (DateTime Daily, DateTime Weekly) Resets(DateTime utc)
+    {
+        var daily = utc.Date.AddHours(15);
+        var weekly = utc.Date.AddDays(((int)DayOfWeek.Tuesday - (int)utc.DayOfWeek + 7) % 7).AddHours(8);
+        return (daily <= utc ? daily.AddDays(1) : daily, weekly <= utc ? weekly.AddDays(7) : weekly);
+    }
 }

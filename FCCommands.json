@@ -2,14 +2,17 @@
   "Author": "Solterax",
   "Name": "Extra Commands",
   "InternalName": "FCCommands",
-  "Punchline": "Find the plugin behind a command, list its commands and check its source.",
-  "Description": "Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings, /xlpluginversion Name for the installed version and /fconline for online FC members. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
+  "Punchline": "Look up unlocks, item uses, reset times, plugins and FC members.",
+  "Description": "Use /resetin for reset countdowns, /unlockwhere Name for quest locations and /itemuses Item for crafting and exchange uses. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings, /xlpluginversion Name for the installed version and /fconline for online FC members. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
   "RepoUrl": "https://github.com/Solterax/FCCommands",
   "Tags": [
     "commands",
     "updates",
     "fc",
     "free company",
-    "invite"
+    "invite",
+    "quests",
+    "crafting",
+    "timers"
   ]
 }

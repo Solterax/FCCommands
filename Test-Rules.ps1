@@ -33,6 +33,13 @@ public static class RuleTests
             !Rules.Repository(false, false, null).StartsWith("Official") ||
             !Rules.Repository(false, true, null).Contains("unavailable"))
             throw new Exception("Repository display");
+        var tuesday = new DateTime(2026, 12, 22, 8, 0, 0, DateTimeKind.Utc);
+        if (Rules.Resets(tuesday.AddSeconds(-1)).Weekly != tuesday ||
+            Rules.Resets(tuesday).Weekly != tuesday.AddDays(7) ||
+            Rules.Resets(tuesday).Daily != tuesday.AddHours(7) ||
+            Rules.Resets(tuesday.AddHours(7)).Daily != tuesday.AddHours(31) ||
+            Rules.Resets(tuesday.AddDays(4)).Weekly != tuesday.AddDays(7))
+            throw new Exception("Daily or weekly reset boundary");
         const string invite = "Invite  to your free company?";
         bool Confirm(string prompt) => Rules.IsInvitePrompt(prompt, "first last", invite, "Invite ");
         if (Rules.SearchDelayMs != 1000 || !Confirm("Invite First Last to your free company?")
