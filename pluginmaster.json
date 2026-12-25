@@ -1,13 +1,15 @@
 [
   {
     "Author": "Solterax",
-    "Name": "FC Commands",
+    "Name": "Extra Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.3.2.0",
-    "Description": "Use /fcinvite First Last to invite a player by name. Player Search waits one second for FC status to refresh. The plugin confirms the matching invite automatically. Use /fcaccept to accept a pending FC invite and run /li fc after joining. Open /fcsettings to allow the current character to use /fcleave. Everyone starts blocked. For allowed characters, /fcleave automatically selects Info, ticks Leave company and clicks Yes. Existing permissions apply.",
+    "AssemblyVersion": "1.4.0.0",
+    "Description": "Formerly FC Commands. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
+      "commands",
+      "updates",
       "fc",
       "free company",
       "invite"
@@ -17,11 +19,11 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Invite players by name and restrict /fcleave to selected characters.",
+    "Punchline": "Check and install plugin updates, invite players and manage FC membership.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.3.2/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.3.2/FCCommands-plugin.zip",
-    "LastUpdate": "1797827056",
-    "Changelog": "/fcleave automatically selects the Info tab when another Free Company tab is open. Leave permissions and automatic confirmation still apply."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.4.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.4.0/FCCommands-plugin.zip",
+    "LastUpdate": "1798161636",
+    "Changelog": "FC Commands is now Extra Commands. Existing FC settings carry over. Use /xlcheck to preview updates and /xlupdate to install them. Disable other XL Update providers before switching. Update Extra Commands itself through /xlplugins."
   }
 ]

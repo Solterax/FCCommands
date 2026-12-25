@@ -31,6 +31,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly IFramework framework;
     private readonly IDataManager data;
     private readonly Config config;
+    private readonly XLUpdate.Commands updates;
     private bool open;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
         string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
@@ -52,6 +53,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.data = data;
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
+        updates = new(commands, chat, framework, "FCCommands");
         Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
@@ -69,14 +71,18 @@ public sealed unsafe class Plugin : IDalamudPlugin
         else Warn($"Another plugin already owns {command}.");
     }
 
-    private void Warn(string message) => chat.PrintError("[FC Commands] " + message);
+    private void Warn(string message) => chat.PrintError("[Extra Commands] " + message);
     private void Open() => open = true;
     private static string Label(IPlayerCharacter p) => $"{p.Name.TextValue}@{p.HomeWorld.Value.Name}";
     private void Draw()
     {
         if (!open) return;
-        if (ImGui.Begin("FC Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
+        if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
+            ImGui.TextUnformatted("Plugin updates");
+            ImGui.TextUnformatted("/xlcheck lists available updates. /xlupdate installs them.");
+            ImGui.TextDisabled("Update Extra Commands separately through /xlplugins.");
+            ImGui.Separator();
             ImGui.TextUnformatted("Characters allowed to use /fcleave");
             ImGui.TextUnformatted("/fcleave ticks Leave company and clicks Yes automatically.");
             ImGui.TextDisabled("Use /fcinvite First Last on any character with invite rights.");
@@ -170,7 +176,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             finally { line.Dtor(); }
             pending = request with { SearchName = name, World = (ushort)me.HomeWorld.RowId,
                 Deadline = Environment.TickCount64 + 15000 };
-            chat.Print($"[FC Commands] Searching for {name}...");
+            chat.Print($"[Extra Commands] Searching for {name}...");
             return;
         }
         if (found.Length > 1) { Warn("Multiple matches. Invite cancelled."); return; }
@@ -219,7 +225,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             return;
         }
         joining = new Rules.JoinWait(id, Environment.TickCount64);
-        chat.Print("[FC Commands] Waiting for FC membership before running /li fc.");
+        chat.Print("[Extra Commands] Waiting for FC membership before running /li fc.");
     }
 
     private void Update(IFramework _)
@@ -305,7 +311,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         }
         if (request.Deadline - now > 13000) return;
         pending = request with { Prompted = true };
-        chat.Print($"[FC Commands] Right-click {request.SearchName} in Player Search to continue the invite.");
+        chat.Print($"[Extra Commands] Right-click {request.SearchName} in Player Search to continue the invite.");
     }
 
     private static AtkUnitBase* SearchWindow()
@@ -548,6 +554,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        updates.Dispose();
         framework.Update -= Update;
         pi.UiBuilder.Draw -= Draw;
         pi.UiBuilder.OpenConfigUi -= Open;
