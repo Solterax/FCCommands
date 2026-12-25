@@ -24,7 +24,7 @@ public sealed unsafe partial class Plugin
             Print($"{plugin.Name}: {Rules.Repository(plugin.IsDev, plugin.IsThirdParty, plugin.Manifest.InstalledFromUrl)}");
             return;
         }
-        if (command is "/xlversion" or "/xlpluginversion")
+        if (command == "/xlpluginversion")
         {
             Print($"{plugin.Name} v{plugin.Version} ({(plugin.IsLoaded ? "loaded" : "not loaded")})");
             return;

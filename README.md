@@ -14,7 +14,7 @@ The first lookup builds an in-memory index from local English game data on a bac
 ## Plugin lookup
 
 - `/xlfind Simple Tweaks` opens settings, or the main window if the plugin has no separate settings.
-- `/xlpluginversion Lifestream` prints the installed version and whether the plugin is loaded. The old /xlversion alias is registered only when available.
+- `/xlpluginversion Lifestream` prints the installed version and whether the plugin is loaded.
 
 - `/xlwhich /li` identifies the plugin that registered the command. The leading slash on the lookup argument is optional. This never runs the command.
 - `/xlcommands Lifestream` lists all currently registered commands and aliases for that plugin, including hidden registrations.
