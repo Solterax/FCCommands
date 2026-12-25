@@ -1,5 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using System.Numerics;
+using Dalamud.Game.Gui.ContextMenu;
 
 namespace FCCommands;
 
@@ -23,7 +24,7 @@ public sealed unsafe partial class Plugin
     private readonly CancellationTokenSource guideStop = new();
     private Task<Guide>? guideTask;
     private Guide? guide;
-    private bool guideOpen, itemMode;
+    private bool guideOpen, focusGuide;
     private string query = "", filter = "";
     private GuideHit[] results = [];
     private GuideHit? selected;
@@ -32,17 +33,30 @@ public sealed unsafe partial class Plugin
     private bool resetScroll;
     private const int PageSize = 25;
 
-    private void SearchGuide(string command, string args)
+    private void OnItemMenu(IMenuOpenedArgs args)
+    {
+        if (args.Target is not MenuTargetInventory { TargetItem: { } item }) return;
+        // Capture the base ID before the inventory slot or mouse target can change.
+        var id = item.BaseItemId;
+        if (id == 0) return;
+        args.AddMenuItem(new MenuItem
+        {
+            Name = "Item Uses",
+            PrefixChar = 'E',
+            OnClicked = _ => SearchGuide(id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        });
+    }
+
+    private void SearchGuide(string args)
     {
         var term = args.Trim().Trim('"');
         if (Guide.Key(term).Length == 0)
         {
-            Warn(command == "/itemuses" ? "Usage: /itemuses Iron Ingot" : "Usage: /unlockwhere Sastasha");
+            Warn("Usage: /itemuses Iron Ingot");
             return;
         }
-        itemMode = command == "/itemuses";
         query = term;
-        guideOpen = true;
+        guideOpen = focusGuide = true;
         if (guide != null) { FindMatches(); return; }
         if (guideTask == null)
         {
@@ -57,8 +71,8 @@ public sealed unsafe partial class Plugin
         resetScroll = true;
         page = savedPage = 0;
         selected = null;
-        results = guide!.Search(itemMode, query);
-        if (itemMode && results.Length == 1) SelectItem(results[0]);
+        results = guide!.Search(query);
+        if (results.Length == 1) SelectItem(results[0]);
     }
 
     private void SelectItem(GuideHit item)
@@ -74,8 +88,14 @@ public sealed unsafe partial class Plugin
     private void DrawGuide()
     {
         if (!guideOpen) return;
+        if (focusGuide)
+        {
+            ImGui.SetNextWindowCollapsed(false);
+            ImGui.SetNextWindowFocus();
+            focusGuide = false;
+        }
         ImGui.SetNextWindowSize(new Vector2(640, 450), ImGuiCond.FirstUseEver);
-        var visible = ImGui.Begin((itemMode ? "Item uses" : "Unlock guide") + "###ExtraCommandsGuide", ref guideOpen);
+        var visible = ImGui.Begin("Item uses###ExtraCommandsGuide", ref guideOpen);
         try
         {
             if (!visible) return;
@@ -129,7 +149,6 @@ public sealed unsafe partial class Plugin
                 }
                 ImGui.TextDisabled("Exchange listings can include past events or unavailable shops.");
             }
-            else if (!itemMode) ImGui.TextDisabled("Quest leads are possible starting points. Prerequisites may apply.");
             var total = selected != null ? filtered.Length : results.Length;
             var pages = Math.Max(1, (total + PageSize - 1) / PageSize);
             ImGui.TextUnformatted($"{total} results  ·  Page {page + 1} of {pages}");
@@ -143,7 +162,7 @@ public sealed unsafe partial class Plugin
                 for (var i = page * PageSize; i < Math.Min(total, (page + 1) * PageSize); i++)
                 {
                     if (selected != null) Wrapped(filtered[i]);
-                    else if (itemMode)
+                    else
                     {
                         var hit = results[i];
                         if (ImGui.Selectable($"{hit.Name} · {hit.Kind} · {hit.Id}##{i}"))
@@ -151,12 +170,6 @@ public sealed unsafe partial class Plugin
                             SelectItem(hit);
                             break;
                         }
-                    }
-                    else
-                    {
-                        var hit = results[i];
-                        ImGui.TextUnformatted($"{hit.Name} · {hit.Kind}");
-                        Wrapped(hit.Detail);
                     }
                     ImGui.Separator();
                 }

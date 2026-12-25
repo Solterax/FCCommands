@@ -29,6 +29,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly IChatGui chat;
     private readonly IGameGui gui;
     private readonly IFramework framework;
+    private readonly IContextMenu contextMenu;
     private readonly IDataManager data;
     private readonly Config config;
     private readonly XLUpdate.Commands updates;
@@ -41,7 +42,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly List<string> registered = new();
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
-        IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data)
+        IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu)
     {
         this.pi = pi;
         this.commands = commands;
@@ -50,12 +51,12 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.chat = chat;
         this.gui = gui;
         this.framework = framework;
+        this.contextMenu = contextMenu;
         this.data = data;
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
         updates = new(commands, chat, framework, "FCCommands");
         Register("/resetin", "Show time until the standard daily and weekly resets.");
-        Register("/unlockwhere", "Find a duty, job, quest, mount or feature by English name.");
         Register("/itemuses", "Search item uses by English name or item ID.");
         Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
         Register("/xlcommands", "List commands registered by a loaded plugin.");
@@ -68,6 +69,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
         Register("/fcleave", "Leave your FC and automatically click Yes if allowed in /fcsettings.");
+        contextMenu.OnMenuOpened += OnItemMenu;
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.Draw += Draw;
@@ -90,7 +92,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (!open) return;
         if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
-            ImGui.TextUnformatted("/resetin   /unlockwhere Name   /itemuses Item");
+            ImGui.TextUnformatted("/resetin   /itemuses Item   or right-click an inventory item");
             ImGui.Separator();
             ImGui.TextUnformatted("/xlwhich /command identifies its plugin.");
             ImGui.TextUnformatted("/xlcommands Name lists commands. /xlrepo Name shows the source.");
@@ -146,7 +148,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Run(string command, string args)
     {
         if (command == "/resetin") { ShowResets(args); return; }
-        if (command is "/unlockwhere" or "/itemuses") { SearchGuide(command, args); return; }
+        if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlversion" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
         if (command == "/fcsettings") { Open(); return; }
@@ -581,6 +583,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();
         guideStop.Dispose();
         updates.Dispose();
