@@ -77,6 +77,14 @@ public static class RuleTests
             wait.Poll(0, 123, 2100) != Rules.JoinAction.Cancel ||
             new Rules.JoinWait(42, 0).Poll(42, 0, 30000) != Rules.JoinAction.Cancel)
             throw new Exception("Travel sequencing");
+        for (int bits = 0; bits < 8; bits++)
+        {
+            bool result = Rules.CanGrantLeave(42, (bits & 1) != 0 ? 42UL : 0UL,
+                (bits & 2) != 0, (bits & 4) != 0);
+            if (result != (bits == 7)) throw new Exception("Leave permission confirmation");
+        }
+        if (Rules.CanGrantLeave(43, 42, true, true) || Rules.CanGrantLeave(0, 0, true, true))
+            throw new Exception("Wrong character confirmation");
         var list = new Dictionary<ulong,string>();
         if (Rules.Allowed(42, list) || Rules.Allowed(42, null)) throw new Exception("default deny");
         list[42] = "Aaa Bbb@World";

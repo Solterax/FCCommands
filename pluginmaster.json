@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "Extra Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.7.2.0",
-    "Description": "Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses for a direct lookup. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
+    "AssemblyVersion": "1.7.3.0",
+    "Description": "Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses for a direct lookup. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. Tick the checkbox and Ctrl-click Confirm to add a character. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Check reset times, find item uses and manage plugins and FC membership.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.7.2/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.7.2/FCCommands-plugin.zip",
-    "LastUpdate": "1798179747",
-    "Changelog": "Right-click an inventory item and choose Item Uses to look it up directly. Removed /unlockwhere and its quest data. /itemuses and /resetin remain available."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.7.3/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.7.3/FCCommands-plugin.zip",
+    "LastUpdate": "1798179854",
+    "Changelog": "Adding a character in /fcsettings now requires ticking Allow this character to leave and holding Ctrl while clicking Confirm leave permission. Existing permissions remain unchanged. Includes Item Uses in the inventory right-click menu."
   }
 ]

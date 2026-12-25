@@ -2,6 +2,9 @@ namespace FCCommands;
 
 internal static class Rules
 {
+    internal static bool CanGrantLeave(ulong id, ulong candidate, bool ctrl, bool clicked)
+        => id != 0 && id == candidate && ctrl && clicked;
+
     internal static bool Allowed(ulong id, Dictionary<ulong, string>? list)
         => id != 0 && list?.ContainsKey(id) == true;
 

@@ -34,6 +34,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly Config config;
     private readonly XLUpdate.Commands updates;
     private bool open;
+    private ulong leaveCandidate;
     private record Request(ulong Owner, ulong Company, uint? Target, long Deadline,
         string? SearchName = null, ushort World = 0, ulong ResultId = 0, long ClickTime = 0, bool Prompted = false, bool AwaitingLeaveDialog = false,
         nint DialogAddress = 0, ushort DialogId = 0, bool AwaitingInviteDialog = false, bool InfoRequested = false);
@@ -84,12 +85,17 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     }
 
     private void Warn(string message) => chat.PrintError("[Extra Commands] " + message);
-    private void Open() => open = true;
+    private void Open()
+    {
+        leaveCandidate = 0;
+        open = true;
+    }
     private static string Label(IPlayerCharacter p) => $"{p.Name.TextValue}@{p.HomeWorld.Value.Name}";
     private void Draw()
     {
         DrawGuide();
         if (!open) return;
+        if (objects.LocalPlayer == null || player.ContentId != leaveCandidate) leaveCandidate = 0;
         if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
             ImGui.TextUnformatted("/resetin   /itemuses Item   or right-click an inventory item");
@@ -110,11 +116,27 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             if (objects.LocalPlayer is { } me && id != 0)
             {
                 ImGui.TextUnformatted($"Playing as {Label(me)}");
-                if (!Rules.Allowed(id, config.Characters) && ImGui.Button("Allow this character to leave"))
+                if (!Rules.Allowed(id, config.Characters))
                 {
-                    config.Characters[id] = Label(me);
-                    pi.SavePluginConfig(config);
+                    var checkedForMe = leaveCandidate == id;
+                    if (ImGui.Checkbox("Allow this character to leave", ref checkedForMe))
+                        leaveCandidate = checkedForMe ? id : 0;
+                    if (checkedForMe)
+                    {
+                        ImGui.TextUnformatted("Permission is not saved yet. Hold Ctrl and click Confirm.");
+                        var ctrl = ImGui.GetIO().KeyCtrl;
+                        ImGui.BeginDisabled(!ctrl);
+                        var clicked = ImGui.Button("Confirm leave permission") && ImGui.IsMouseReleased(ImGuiMouseButton.Left);
+                        ImGui.EndDisabled();
+                        if (open && Rules.CanGrantLeave(id, leaveCandidate, ctrl, clicked))
+                        {
+                            leaveCandidate = 0;
+                            config.Characters[id] = Label(me);
+                            pi.SavePluginConfig(config);
+                        }
+                    }
                 }
+                else ImGui.TextDisabled("This character is allowed to use /fcleave.");
             }
             else ImGui.TextDisabled("Log in to add a character.");
             ImGui.Separator();
@@ -131,6 +153,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             }
         }
         ImGui.End();
+        if (!open) leaveCandidate = 0;
     }
 
     private static ulong Company()
