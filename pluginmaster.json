@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "Extra Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.4.0.0",
-    "Description": "Formerly FC Commands. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
+    "AssemblyVersion": "1.5.0.0",
+    "Description": "Use /xlfind Name for plugin settings, /xlversion Name for the installed version and /fconline for online FC members. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -19,11 +19,11 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Check and install plugin updates, invite players and manage FC membership.",
+    "Punchline": "Find plugins, check versions, manage updates and see who is online in your FC.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.4.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.4.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798161636",
-    "Changelog": "FC Commands is now Extra Commands. Existing FC settings carry over. Use /xlcheck to preview updates and /xlupdate to install them. Disable other XL Update providers before switching. Update Extra Commands itself through /xlplugins."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.5.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.5.0/FCCommands-plugin.zip",
+    "LastUpdate": "1798161933",
+    "Changelog": "Use /fconline for online Free Company members, /xlfind Name for plugin settings and /xlversion Name for the installed version and load status. Plugin lookup supports partial names and internal IDs."
   }
 ]

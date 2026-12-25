@@ -4,6 +4,13 @@ Install **Extra Commands** from [Solterax's Dalamud repository](https://raw.gith
 
 Existing FC Commands installations update in place. The internal ID stays FCCommands so the leave list carries over.
 
+## Plugin lookup
+
+- `/xlfind Simple Tweaks` opens settings, or the main window if the plugin has no separate settings.
+- `/xlversion Lifestream` prints the installed version and whether the plugin is loaded.
+
+Both commands match installed plugin names and internal IDs. Exact matches win. A partial name with several matches lists up to ten choices.
+
 ## Plugin updates
 
 - `/xlcheck` refreshes repositories and lists eligible updates without installing.
@@ -14,6 +21,8 @@ These commands use [Solterax XL Update](https://github.com/Solterax/XLUpdate/tre
 The updater respects Dalamud's manual update setting for disabled plugins. It skips development plugins, pending deletions and Extra Commands itself. Update Extra Commands through `/xlplugins`. Avoid running concurrent updates across clients. If Dalamud changes its internal update API, use the built-in installer.
 
 ## Free Company
+
+- `/fconline` lists online FC members alphabetically in local chat. It can open the Members tab to load the roster. If only part of the list is available, the count shows how many names were returned out of the reported total.
 
 - `/fcinvite First Last` invites an online character on your home world. You can append `@HomeWorld`. For distant players the plugin runs Player Search across all locations and client languages, then checks the exact full name, home world and content ID. If prompted, right-click the matching search result within 15 seconds. The plugin waits one second after finding the matching search result before opening its menu. For both nearby and remote players, it clicks Yes only on the FC invite prompt naming the requested character. Game search limits, visibility, invite permissions and normal FC restrictions apply. The search command uses English client syntax.
 - `/fcaccept` accepts a pending FC invitation on any character outside an FC. After membership is confirmed, it runs `/li fc` once. Travel requires Lifestream and an accessible FC estate. If membership takes longer than 30 seconds or you change characters, travel is cancelled.

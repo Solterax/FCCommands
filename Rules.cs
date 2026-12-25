@@ -32,7 +32,7 @@ internal static class Rules
     internal const uint InfoNode = 27;
     internal const uint InfoText = 2558;
 
-    internal static bool IsInfoTab(string label, string expected)
+    internal static bool IsTabLabel(string label, string expected)
         => !string.IsNullOrWhiteSpace(expected) &&
             string.Equals(label.Trim(), expected.Trim(), StringComparison.OrdinalIgnoreCase);
 
@@ -101,4 +101,20 @@ internal static class Rules
             return now >= readyAt ? JoinAction.Travel : JoinAction.Wait;
         }
     }
+
+    internal static string Key(string input) =>
+        System.Text.RegularExpressions.Regex.Replace(input.Trim().Trim('"'), @"[\s_-]+", "");
+
+    internal static int MatchPlugin(string key, string display, string id)
+    {
+        if (key.Length == 0) return 0;
+        var name = Key(display);
+        var internalName = Key(id);
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+        if (name.Equals(key, comparison) || internalName.Equals(key, comparison)) return 2;
+        return name.Contains(key, comparison) || internalName.Contains(key, comparison) ? 1 : 0;
+    }
+
+    internal static bool IsOnline(ulong state, ulong unavailable) =>
+        state != 0 && (state & unavailable) == 0;
 }

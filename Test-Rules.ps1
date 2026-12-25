@@ -12,9 +12,17 @@ public static class RuleTests
             throw new Exception("forename search");
         foreach (var invalid in new[] {"First", "Aaa Bbb@Other", "Ab Cd@World@World", "Ab Cd\n/echo", "Ab <t>", "Ab Cd Extra", "Ab \"Cd\"/sea"})
             if (Rules.SearchCommand(invalid, "World", out _) != null) throw new Exception(invalid);
-        if (!Rules.IsInfoTab(" INFO ", "Info") || Rules.IsInfoTab("", "") ||
-            Rules.IsInfoTab("Members", "Info") || Rules.IsInfoTab("Info", "Rank"))
+        if (!Rules.IsTabLabel(" INFO ", "Info") || Rules.IsTabLabel("", "") ||
+            Rules.IsTabLabel("Members", "Info") || Rules.IsTabLabel("Info", "Rank"))
             throw new Exception("FC Info tab selection");
+        int Rank(string input) => Rules.MatchPlugin(Rules.Key(input), "Extra Commands", "FCCommands");
+        if (Rank("  extra-commands ") != 2 || Rank("fccommands") != 2 ||
+            Rank("\"Extra Com\"") != 1 || Rank("missing") != 0 || Rank("  ") != 0)
+            throw new Exception("Plugin lookup ranking");
+        const ulong offline = 1024 | 512 | 256 | 32;
+        if (Rules.IsOnline(0, offline) || Rules.IsOnline(1024, offline) || Rules.IsOnline(32, offline)
+            || Rules.IsOnline(256, offline) || !Rules.IsOnline(1UL << 47, offline)
+            || !Rules.IsOnline(1UL << 43, offline)) throw new Exception("FC member statuses");
         const string invite = "Invite  to your free company?";
         bool Confirm(string prompt) => Rules.IsInvitePrompt(prompt, "first last", invite, "Invite ");
         if (Rules.SearchDelayMs != 1000 || !Confirm("Invite First Last to your free company?")

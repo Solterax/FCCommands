@@ -20,7 +20,7 @@ public sealed class Config : IPluginConfiguration
     public Dictionary<ulong, string> Characters { get; set; } = new();
 }
 
-public sealed unsafe class Plugin : IDalamudPlugin
+public sealed unsafe partial class Plugin : IDalamudPlugin
 {
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
@@ -54,6 +54,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
         updates = new(commands, chat, framework, "FCCommands");
+        Register("/fconline", "List online Free Company members in chat.");
+        Register("/xlfind", "Open settings for an installed plugin by name.");
+        Register("/xlversion", "Show the installed version of a plugin by name.");
         Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
@@ -79,6 +82,9 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (!open) return;
         if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
+            ImGui.TextUnformatted("/xlfind Name opens settings. /xlversion Name shows the version.");
+            ImGui.TextUnformatted("/fconline lists online FC members.");
+            ImGui.Separator();
             ImGui.TextUnformatted("Plugin updates");
             ImGui.TextUnformatted("/xlcheck lists available updates. /xlupdate installs them.");
             ImGui.TextDisabled("Update Extra Commands separately through /xlplugins.");
@@ -128,6 +134,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void Run(string command, string args)
     {
+        if (command is "/xlfind" or "/xlversion") { Lookup(command, args); return; }
+        if (command == "/fconline") { StartRoster(args); return; }
         if (command == "/fcsettings") { Open(); return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
@@ -230,6 +238,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void Update(IFramework _)
     {
+        if (roster != null) PollRoster();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
@@ -417,22 +426,28 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void SelectInfo(Request request)
     {
         if (request.InfoRequested) return;
+        SelectTab(Rules.InfoNode, Rules.InfoText, () =>
+            pending = request with { InfoRequested = true, Deadline = Environment.TickCount64 + 6000 });
+    }
+
+    private void SelectTab(uint nodeId, uint textId, Action onClick)
+    {
         var window = Visible("FreeCompany");
         if (window == null || !window->IsReady) return;
 
-        // FreeCompany.uld uses radio node 27 for Info, with localized Addon text 2558.
-        var node = window->GetNodeById(Rules.InfoNode);
+        // Verify the localized label before sending the registered tab click.
+        var node = window->GetNodeById(nodeId);
         if (node == null || !node->IsVisible()) return;
         var tab = node->GetAsAtkComponentRadioButton();
         if (tab == null || !tab->IsEnabled || tab->IsSelected) return;
-        if (!Rules.IsInfoTab(NodeText(tab->ButtonTextNode), Text(Rules.InfoText))) return;
+        if (!Rules.IsTabLabel(NodeText(tab->ButtonTextNode), Text(textId))) return;
 
         for (var e = node->AtkEventManager.Event; e != null; e = e->NextEvent)
         {
             if (e->State.EventType != AtkEventType.ButtonClick || e->Listener != (AtkEventListener*)window) continue;
             var copy = *e;
             AtkEventData eventData = default;
-            pending = request with { InfoRequested = true, Deadline = Environment.TickCount64 + 6000 };
+            onClick();
             tab->SetChecked(true);
             window->ReceiveEvent(AtkEventType.ButtonClick, (int)copy.Param, &copy, &eventData);
             return;
