@@ -23,6 +23,16 @@ public static class RuleTests
         if (Rules.IsOnline(0, offline) || Rules.IsOnline(1024, offline) || Rules.IsOnline(32, offline)
             || Rules.IsOnline(256, offline) || !Rules.IsOnline(1UL << 47, offline)
             || !Rules.IsOnline(1UL << 43, offline)) throw new Exception("FC member statuses");
+        if (Rules.CommandKey("li") != "/li" || Rules.CommandKey(" /li ") != "/li" ||
+            Rules.CommandKey("/li fc") != null || Rules.CommandKey("/") != null ||
+            Rules.CommandKey("") != null) throw new Exception("Command lookup");
+        const string feed = "https://example.org/plugins/feed.json";
+        if (Rules.Repository(false, true, feed) != feed ||
+            Rules.Repository(false, true, "https://u:pass@example.org/plugins/feed.json?secret=abc#frag") != feed ||
+            !Rules.Repository(true, false, null).StartsWith("Local") ||
+            !Rules.Repository(false, false, null).StartsWith("Official") ||
+            !Rules.Repository(false, true, null).Contains("unavailable"))
+            throw new Exception("Repository display");
         const string invite = "Invite  to your free company?";
         bool Confirm(string prompt) => Rules.IsInvitePrompt(prompt, "first last", invite, "Invite ");
         if (Rules.SearchDelayMs != 1000 || !Confirm("Invite First Last to your free company?")

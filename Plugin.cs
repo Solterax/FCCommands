@@ -55,6 +55,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         config.Characters ??= new();
         updates = new(commands, chat, framework, "FCCommands");
         Register("/fconline", "List online Free Company members in chat.");
+        Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
+        Register("/xlcommands", "List commands registered by a loaded plugin.");
+        Register("/xlrepo", "Show the installation repository of an installed plugin.");
         Register("/xlfind", "Open settings for an installed plugin by name.");
         Register("/xlversion", "Show the installed version of a plugin by name.");
         Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
@@ -82,6 +85,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (!open) return;
         if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
         {
+            ImGui.TextUnformatted("/xlwhich /command identifies its plugin.");
+            ImGui.TextUnformatted("/xlcommands Name lists commands. /xlrepo Name shows the source.");
             ImGui.TextUnformatted("/xlfind Name opens settings. /xlversion Name shows the version.");
             ImGui.TextUnformatted("/fconline lists online FC members.");
             ImGui.Separator();
@@ -134,7 +139,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Run(string command, string args)
     {
-        if (command is "/xlfind" or "/xlversion") { Lookup(command, args); return; }
+        if (command == "/xlwhich") { Which(args); return; }
+        if (command is "/xlfind" or "/xlversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
         if (command == "/fconline") { StartRoster(args); return; }
         if (command == "/fcsettings") { Open(); return; }
         var id = player.ContentId;

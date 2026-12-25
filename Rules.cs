@@ -117,4 +117,21 @@ internal static class Rules
 
     internal static bool IsOnline(ulong state, ulong unavailable) =>
         state != 0 && (state & unavailable) == 0;
+
+    internal static string? CommandKey(string input)
+    {
+        var name = input.Trim();
+        if (name.Length == 0 || name == "/" || System.Text.RegularExpressions.Regex.IsMatch(name, @"\s"))
+            return null;
+        return name.StartsWith('/') ? name : "/" + name;
+    }
+
+    internal static string Repository(bool dev, bool thirdParty, string? source)
+    {
+        if (dev) return "Local development plugin";
+        if (!thirdParty) return "Official Dalamud repository";
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
+            return "Third-party repository (URL unavailable)";
+        return url.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+    }
 }

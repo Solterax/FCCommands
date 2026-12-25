@@ -23,12 +23,18 @@ public sealed unsafe partial class Plugin
             return;
         }
         var plugin = matches[0];
+        if (command == "/xlrepo")
+        {
+            Print($"{plugin.Name}: {Rules.Repository(plugin.IsDev, plugin.IsThirdParty, plugin.Manifest.InstalledFromUrl)}");
+            return;
+        }
         if (command == "/xlversion")
         {
             Print($"{plugin.Name} v{plugin.Version} ({(plugin.IsLoaded ? "loaded" : "not loaded")})");
             return;
         }
         if (!plugin.IsLoaded) { Warn($"{plugin.Name} is not loaded. Check /xlplugins."); return; }
+        if (command == "/xlcommands") { ListCommands(plugin); return; }
         try
         {
             if (plugin.HasConfigUi) plugin.OpenConfigUi();

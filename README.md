@@ -9,7 +9,13 @@ Existing FC Commands installations update in place. The internal ID stays FCComm
 - `/xlfind Simple Tweaks` opens settings, or the main window if the plugin has no separate settings.
 - `/xlversion Lifestream` prints the installed version and whether the plugin is loaded.
 
-Both commands match installed plugin names and internal IDs. Exact matches win. A partial name with several matches lists up to ten choices.
+- `/xlwhich /li` identifies the plugin that registered the command. The leading slash on the lookup argument is optional. This never runs the command.
+- `/xlcommands Lifestream` lists all currently registered commands and aliases for that plugin, including hidden registrations.
+- `/xlrepo Lifestream` shows the installation feed, omitting URL credentials, query strings and fragments. Official and development plugins are identified by source type.
+
+Command ownership depends on Dalamud 15 internal registration metadata. Built-in game commands are outside this registry.
+
+Plugin name lookups match installed plugin names and internal IDs. Exact matches win. A partial name with several matches lists up to ten choices.
 
 ## Plugin updates
 
