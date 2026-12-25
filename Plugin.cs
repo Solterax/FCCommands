@@ -59,7 +59,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         Register("/xlcommands", "List commands registered by a loaded plugin.");
         Register("/xlrepo", "Show the installation repository of an installed plugin.");
         Register("/xlfind", "Open settings for an installed plugin by name.");
-        Register("/xlversion", "Show the installed version of a plugin by name.");
+        Register("/xlpluginversion", "Show the installed version of a plugin by name.");
+        if (!commands.Commands.ContainsKey("/xlversion"))
+            Register("/xlversion", "Show the installed version of a plugin by name.");
         Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
         Register("/fcsettings", "Manage characters allowed to use /fcleave.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
@@ -87,7 +89,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         {
             ImGui.TextUnformatted("/xlwhich /command identifies its plugin.");
             ImGui.TextUnformatted("/xlcommands Name lists commands. /xlrepo Name shows the source.");
-            ImGui.TextUnformatted("/xlfind Name opens settings. /xlversion Name shows the version.");
+            ImGui.TextUnformatted("/xlfind Name opens settings. /xlpluginversion Name shows the version.");
             ImGui.TextUnformatted("/fconline lists online FC members.");
             ImGui.Separator();
             ImGui.TextUnformatted("Plugin updates");
@@ -140,7 +142,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Run(string command, string args)
     {
         if (command == "/xlwhich") { Which(args); return; }
-        if (command is "/xlfind" or "/xlversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
+        if (command is "/xlfind" or "/xlversion" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
         if (command == "/fconline") { StartRoster(args); return; }
         if (command == "/fcsettings") { Open(); return; }
         var id = player.ContentId;

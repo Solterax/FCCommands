@@ -7,7 +7,7 @@ Existing FC Commands installations update in place. The internal ID stays FCComm
 ## Plugin lookup
 
 - `/xlfind Simple Tweaks` opens settings, or the main window if the plugin has no separate settings.
-- `/xlversion Lifestream` prints the installed version and whether the plugin is loaded.
+- `/xlpluginversion Lifestream` prints the installed version and whether the plugin is loaded. The old /xlversion alias is registered only when available.
 
 - `/xlwhich /li` identifies the plugin that registered the command. The leading slash on the lookup argument is optional. This never runs the command.
 - `/xlcommands Lifestream` lists all currently registered commands and aliases for that plugin, including hidden registrations.
