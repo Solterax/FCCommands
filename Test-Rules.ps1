@@ -19,10 +19,6 @@ public static class RuleTests
         if (Rank("  extra-commands ") != 2 || Rank("fccommands") != 2 ||
             Rank("\"Extra Com\"") != 1 || Rank("missing") != 0 || Rank("  ") != 0)
             throw new Exception("Plugin lookup ranking");
-        const ulong offline = 1024 | 512 | 256 | 32;
-        if (Rules.IsOnline(0, offline) || Rules.IsOnline(1024, offline) || Rules.IsOnline(32, offline)
-            || Rules.IsOnline(256, offline) || !Rules.IsOnline(1UL << 47, offline)
-            || !Rules.IsOnline(1UL << 43, offline)) throw new Exception("FC member statuses");
         if (Rules.CommandKey("li") != "/li" || Rules.CommandKey(" /li ") != "/li" ||
             Rules.CommandKey("/li fc") != null || Rules.CommandKey("/") != null ||
             Rules.CommandKey("") != null) throw new Exception("Command lookup");

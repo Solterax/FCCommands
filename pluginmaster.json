@@ -3,8 +3,8 @@
     "Author": "Solterax",
     "Name": "Extra Commands",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "1.7.0.0",
-    "Description": "Use /resetin for reset countdowns, /unlockwhere Name for quest locations and /itemuses Item for crafting and exchange uses. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings, /xlpluginversion Name for the installed version and /fconline for online FC members. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
+    "AssemblyVersion": "1.7.1.0",
+    "Description": "Use /resetin for reset countdowns, /unlockwhere Name for quest locations and /itemuses Item for crafting and exchange uses. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Look up unlocks, item uses, reset times, plugins and FC members.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.7.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.7.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798164506",
-    "Changelog": "Use /resetin for daily and weekly countdowns, /unlockwhere Sastasha for unlock locations, and /itemuses Iron Ingot for a searchable list of recipes, exchanges and workshop projects. English local data. Quest leads are indicative and historical shops may appear."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v1.7.1/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v1.7.1/FCCommands-plugin.zip",
+    "LastUpdate": "1798179617",
+    "Changelog": "Removed /fconline and its roster lookup. Other commands and saved settings are unchanged."
   }
 ]

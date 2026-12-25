@@ -57,7 +57,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         Register("/resetin", "Show time until the standard daily and weekly resets.");
         Register("/unlockwhere", "Find a duty, job, quest, mount or feature by English name.");
         Register("/itemuses", "Search item uses by English name or item ID.");
-        Register("/fconline", "List online Free Company members in chat.");
         Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
         Register("/xlcommands", "List commands registered by a loaded plugin.");
         Register("/xlrepo", "Show the installation repository of an installed plugin.");
@@ -96,7 +95,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             ImGui.TextUnformatted("/xlwhich /command identifies its plugin.");
             ImGui.TextUnformatted("/xlcommands Name lists commands. /xlrepo Name shows the source.");
             ImGui.TextUnformatted("/xlfind Name opens settings. /xlpluginversion Name shows the version.");
-            ImGui.TextUnformatted("/fconline lists online FC members.");
             ImGui.Separator();
             ImGui.TextUnformatted("Plugin updates");
             ImGui.TextUnformatted("/xlcheck lists available updates. /xlupdate installs them.");
@@ -151,7 +149,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (command is "/unlockwhere" or "/itemuses") { SearchGuide(command, args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlversion" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
-        if (command == "/fconline") { StartRoster(args); return; }
         if (command == "/fcsettings") { Open(); return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
@@ -254,7 +251,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Update(IFramework _)
     {
-        if (roster != null) PollRoster();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,

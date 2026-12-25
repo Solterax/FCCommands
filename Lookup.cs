@@ -1,7 +1,3 @@
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
-using FFXIVClientStructs.FFXIV.Client.UI.Info;
-using Status = FFXIVClientStructs.FFXIV.Client.UI.Info.InfoProxyCommonList.CharacterData.OnlineStatus;
-
 namespace FCCommands;
 
 public sealed unsafe partial class Plugin
@@ -46,75 +42,5 @@ public sealed unsafe partial class Plugin
             else Warn($"{plugin.Name} does not expose a window to Dalamud.");
         }
         catch (Exception ex) { Warn($"Could not open {plugin.Name} ({ex.GetType().Name})."); }
-    }
-
-    private sealed record RosterRequest(ulong Owner, ulong Company, long Started, bool Opened = false, bool Clicked = false);
-    private RosterRequest? roster;
-
-    private void StartRoster(string args)
-    {
-        if (!string.IsNullOrWhiteSpace(args)) { Warn("Usage: /fconline"); return; }
-        if (pending != null || roster != null || joining != null) { Warn("An FC request is in progress."); return; }
-        var id = Company();
-        if (id == 0 || player.ContentId == 0 || objects.LocalPlayer == null)
-        {
-            Warn("No active Free Company found.");
-            return;
-        }
-        var list = InfoProxyFreeCompanyMember.Instance();
-        if (list == null) { Warn("FC roster unavailable."); return; }
-        roster = new(player.ContentId, id, Environment.TickCount64);
-        if (list->FreeCompanyId == id) list->RequestData();
-    }
-
-    private void PollRoster()
-    {
-        if (roster is not { } job) return;
-        if (player.ContentId != job.Owner || Company() != job.Company || objects.LocalPlayer == null ||
-            pending != null || joining != null)
-        {
-            roster = null;
-            return;
-        }
-        var elapsed = Environment.TickCount64 - job.Started;
-        if (elapsed < 800) return;
-        var list = InfoProxyFreeCompanyMember.Instance();
-        var fc = InfoProxyFreeCompany.Instance();
-        if (list == null || fc == null || list->FreeCompanyId != job.Company ||
-            list->EntryCount is 0 or > 512 || list->CharData == null)
-        {
-            if (elapsed >= 8000)
-            {
-                roster = null;
-                Warn("FC roster unavailable. Open Members and retry /fconline.");
-                return;
-            }
-            if (!job.Clicked && Visible("SelectYesno") == null)
-            {
-                var agent = AgentFreeCompany.Instance();
-                if (Visible("FreeCompany") == null && !job.Opened && agent != null)
-                {
-                    roster = job with { Opened = true };
-                    agent->Show();
-                }
-                else SelectTab(23, 2555, () => roster = job with { Clicked = true });
-            }
-            return;
-        }
-        const Status unavailable = Status.OfflineExd | Status.NotFound | Status.Disconnected |
-            Status.WaitingForFreeCompanyApproval;
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (ref readonly var member in list->CharDataSpan)
-        {
-            if (member.ContentId == 0 || !Rules.IsOnline((ulong)member.State, (ulong)unavailable)) continue;
-            var name = member.NameString;
-            if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
-        }
-        if (elapsed < 3500 && (names.Count == 0 || names.Count < fc->OnlineMembers)) return;
-        roster = null;
-        if (names.Count == 0) { Warn("No online names available from the FC roster."); return; }
-        var partial = names.Count < fc->OnlineMembers ? $" of {fc->OnlineMembers} reported" : "";
-        Print($"Online FC members ({names.Count}{partial})");
-        foreach (var line in names.Chunk(6)) Print(string.Join(", ", line));
     }
 }

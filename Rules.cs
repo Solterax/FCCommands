@@ -115,9 +115,6 @@ internal static class Rules
         return name.Contains(key, comparison) || internalName.Contains(key, comparison) ? 1 : 0;
     }
 
-    internal static bool IsOnline(ulong state, ulong unavailable) =>
-        state != 0 && (state & unavailable) == 0;
-
     internal static string? CommandKey(string input)
     {
         var name = input.Trim();
