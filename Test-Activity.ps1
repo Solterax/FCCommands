@@ -1,0 +1,42 @@
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ("extra-test-" + [Guid]::NewGuid())
+$source = Get-Content (Join-Path $PSScriptRoot ActivityHistory.cs) -Raw
+$source += [Environment]::NewLine + @"
+public static class ActivityTest
+{
+    public static void Check(string dir)
+    {
+        var a = new ActivityHistory(dir);
+        var b = new ActivityHistory(dir);
+        for (int i = 0; i < 24; i++)
+            a.Record("Trader map", WorkSample.Start(), i % 2 == 0, "Test");
+        if (a.Snapshot(false).MapTimes.Count != 20) throw new Exception("Unbounded samples");
+        a.ResetSession();
+        if (a.Snapshot(false).Sum.Runs != 0 || a.Snapshot(true).Sum.Confirmed != 12) throw new Exception("Reset");
+        b.Record("Item view", WorkSample.Start(), true, "Test");
+        Task.WaitAll(Task.Run(a.Dispose), Task.Run(b.Dispose));
+        using var c = new ActivityHistory(dir);
+        var all = c.Snapshot(true);
+        if (all.Items["Test"].Confirmed != 12 || all.Items["Test"].Runs != 1 || all.Sum.Runs != 25 || all.MapTimes.Count != 20)
+            throw new Exception("Merge failed");
+        c.Record("Item search", WorkSample.Start(), true);
+        c.Dispose();
+        c.Dispose();
+        using var d = new ActivityHistory(dir);
+        if (d.Snapshot(true).Sum.Runs != 26 || !d.Snapshot(true).Report("Test").Contains("Trader map"))
+            throw new Exception("Duplicate deltas");
+        File.WriteAllText(Path.Combine(dir,"activity-totals.json"),"invalid");
+        using var failed = new ActivityHistory(dir);
+        if (failed.Error == null) throw new Exception("Read error not surfaced");
+    }
+}
+"@
+Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.IO; using System.Linq; using System.Collections.Generic; using System.Threading; using System.Threading.Tasks;`n" + $source)
+try { [FCCommands.ActivityTest]::Check($root); "Activity tests passed" }
+finally {
+    foreach ($file in 'activity-totals.json','activity-totals.json.lock','activity-totals.json.tmp') {
+        $path = Join-Path $root $file
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    }
+    if (Test-Path -LiteralPath $root) { [IO.Directory]::Delete($root) }
+}

@@ -14,7 +14,7 @@ using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 namespace FCCommands;
 
 [Serializable]
-public sealed class Config : IPluginConfiguration
+public sealed partial class Config : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
     public Dictionary<ulong, string> Characters { get; set; } = new();
@@ -56,6 +56,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.data = data;
         config = pi.GetPluginConfig() as Config ?? new();
         config.Characters ??= new();
+        appearance = new(config, () => pi.SavePluginConfig(config));
+        activity = new(pi.ConfigDirectory.FullName);
         updates = new(commands, chat, framework, "FCCommands");
         Register("/resetin", "Show time until the standard daily and weekly resets.");
         Register("/itemuses", "Search item uses by English name or item ID.");
@@ -87,71 +89,50 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         leaveCandidate = 0;
         open = true;
+        focusSettings = true;
     }
     private static string Label(IPlayerCharacter p) => $"{p.Name.TextValue}@{p.HomeWorld.Value.Name}";
-    private void Draw()
+    private void DrawPermissions()
     {
-        DrawGuide();
-        if (!open) return;
-        if (objects.LocalPlayer == null || player.ContentId != leaveCandidate) leaveCandidate = 0;
-        if (ImGui.Begin("Extra Commands###FCCommands", ref open, ImGuiWindowFlags.AlwaysAutoResize))
+        var id = player.ContentId;
+        if (objects.LocalPlayer is { } me && id != 0)
         {
-            ImGui.TextUnformatted("/resetin   /itemuses Item   or right-click an inventory item");
-            ImGui.Separator();
-            ImGui.TextUnformatted("/xlwhich /command identifies its plugin.");
-            ImGui.TextUnformatted("/xlcommands Name lists commands. /xlrepo Name shows the source.");
-            ImGui.TextUnformatted("/xlfind Name opens settings. /xlpluginversion Name shows the version.");
-            ImGui.Separator();
-            ImGui.TextUnformatted("Plugin updates");
-            ImGui.TextUnformatted("/xlcheck lists available updates. /xlupdate installs them.");
-            ImGui.TextDisabled("Update Extra Commands separately through /xlplugins.");
-            ImGui.Separator();
-            ImGui.TextUnformatted("Characters allowed to use /fcleave");
-            ImGui.TextUnformatted("/fcleave ticks Leave company and clicks Yes automatically.");
-            ImGui.TextDisabled("Use /fcinvite First Last on any character with invite rights.");
-            ImGui.Separator();
-            var id = player.ContentId;
-            if (objects.LocalPlayer is { } me && id != 0)
+            ImGui.TextUnformatted($"Playing as {Label(me)}");
+            if (!Rules.Allowed(id, config.Characters))
             {
-                ImGui.TextUnformatted($"Playing as {Label(me)}");
-                if (!Rules.Allowed(id, config.Characters))
+                var checkedForMe = leaveCandidate == id;
+                if (ImGui.Checkbox("Allow this character to leave", ref checkedForMe))
+                    leaveCandidate = checkedForMe ? id : 0;
+                if (checkedForMe)
                 {
-                    var checkedForMe = leaveCandidate == id;
-                    if (ImGui.Checkbox("Allow this character to leave", ref checkedForMe))
-                        leaveCandidate = checkedForMe ? id : 0;
-                    if (checkedForMe)
+                    ImGui.TextUnformatted("Permission is not saved yet. Hold Ctrl and click Confirm.");
+                    var ctrl = ImGui.GetIO().KeyCtrl;
+                    ImGui.BeginDisabled(!ctrl);
+                    var clicked = ImGui.Button("Confirm leave permission") && ImGui.IsMouseReleased(ImGuiMouseButton.Left);
+                    ImGui.EndDisabled();
+                    if (open && Rules.CanGrantLeave(id, leaveCandidate, ctrl, clicked))
                     {
-                        ImGui.TextUnformatted("Permission is not saved yet. Hold Ctrl and click Confirm.");
-                        var ctrl = ImGui.GetIO().KeyCtrl;
-                        ImGui.BeginDisabled(!ctrl);
-                        var clicked = ImGui.Button("Confirm leave permission") && ImGui.IsMouseReleased(ImGuiMouseButton.Left);
-                        ImGui.EndDisabled();
-                        if (open && Rules.CanGrantLeave(id, leaveCandidate, ctrl, clicked))
-                        {
-                            leaveCandidate = 0;
-                            config.Characters[id] = Label(me);
-                            pi.SavePluginConfig(config);
-                        }
+                        leaveCandidate = 0;
+                        config.Characters[id] = Label(me);
+                        pi.SavePluginConfig(config);
                     }
                 }
-                else ImGui.TextDisabled("This character is allowed to use /fcleave.");
             }
-            else ImGui.TextDisabled("Log in to add a character.");
-            ImGui.Separator();
-            if (config.Characters.Count == 0) ImGui.TextDisabled("Nobody can use /fcleave.");
-            foreach (var entry in config.Characters.ToArray())
-            {
-                if (ImGui.SmallButton($"Remove##{entry.Key}"))
-                {
-                    config.Characters.Remove(entry.Key);
-                    pi.SavePluginConfig(config);
-                }
-                ImGui.SameLine();
-                ImGui.TextUnformatted(entry.Value);
-            }
+            else ImGui.TextDisabled("This character is allowed to use /fcleave.");
         }
-        ImGui.End();
-        if (!open) leaveCandidate = 0;
+        else ImGui.TextDisabled("Log in to add a character.");
+        ImGui.Separator();
+        if (config.Characters.Count == 0) ImGui.TextDisabled("Nobody can use /fcleave.");
+        foreach (var entry in config.Characters.ToArray())
+        {
+            if (ImGui.SmallButton($"Remove##{entry.Key}"))
+            {
+                config.Characters.Remove(entry.Key);
+                pi.SavePluginConfig(config);
+            }
+            ImGui.SameLine();
+            ImGui.TextUnformatted(entry.Value);
+        }
     }
 
     private static ulong Company()
@@ -274,6 +255,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Update(IFramework _)
     {
+        activity.Tick();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
@@ -606,7 +588,15 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();
+        if (guideTask != null && !guideTask.IsCompleted)
+        {
+            try { guideTask.GetAwaiter().GetResult(); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Warn(ex.Message); }
+        }
         guideStop.Dispose();
+        activity.Dispose();
+        if (activity.Error != null) Warn("Unable to save statistics: " + activity.Error);
         updates.Dispose();
         framework.Update -= Update;
         pi.UiBuilder.Draw -= Draw;

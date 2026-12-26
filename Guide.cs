@@ -41,9 +41,12 @@ internal sealed class Guide
         rows.Add(text);
     }
 
-    internal Guide(ExcelModule excel, CancellationToken stop)
+    private readonly Dictionary<string, Trader[]> destinations = new();
+    internal Trader[] Traders(string offer) => destinations.GetValueOrDefault(offer) ?? [];
+    internal int MappedOffers => destinations.Count;
+    internal Guide(Lumina.GameData game, CancellationToken stop)
     {
-        ExcelSheet<T> Sheet<T>() where T : struct, IExcelRow<T> => excel.GetSheet<T>(Lumina.Data.Language.English);
+        ExcelSheet<T> Sheet<T>() where T : struct, IExcelRow<T> => game.Excel.GetSheet<T>(Lumina.Data.Language.English);
         var items = Sheet<Item>();
         foreach (var item in items)
         {
@@ -95,11 +98,14 @@ internal sealed class Guide
 
         var tomes = Sheet<TomestonesItem>().Where(t => t.Tomestones.RowId > 0)
             .ToDictionary(t => t.Tomestones.RowId, t => t.Item.RowId);
+        var traders = TraderIndex.Build(game, stop);
         foreach (var shop in Sheet<SpecialShop>())
         {
             stop.ThrowIfCancellationRequested();
             var title = shop.Name.ExtractText();
             if (title.Contains("Test") || title.Contains("Items in Development")) continue;
+            var locations = traders.GetValueOrDefault(shop.RowId)?.DistinctBy(t => t.Label)
+                .OrderBy(t => t.Zone).ThenBy(t => t.Name).ToArray() ?? [];
             foreach (var trade in shop.Item)
             {
                 if (trade.ReceiveItems[0].Item.RowId == 0) continue;
@@ -131,7 +137,12 @@ internal sealed class Guide
                 foreach (var reward in trade.ReceiveItems)
                 {
                     if (!names.TryGetValue(reward.Item.RowId, out var output)) continue;
-                    foreach (var cost in costs) Use(cost.Id, $"Exchange · {output} x{reward.ReceiveCount} · {price}{where}");
+                    var offer = $"Exchange · {output} x{reward.ReceiveCount} · {price}{where}";
+                    foreach (var cost in costs) Use(cost.Id, offer);
+                    if (locations.Length == 0) continue;
+                    if (!destinations.TryAdd(offer, locations))
+                        destinations[offer] = destinations[offer].Concat(locations).DistinctBy(t => t.Label)
+                            .OrderBy(t => t.Zone).ThenBy(t => t.Name).ToArray();
                 }
             }
         }

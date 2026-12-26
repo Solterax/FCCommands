@@ -7,7 +7,8 @@ Existing FC Commands installations update in place. The internal ID stays FCComm
 ## Game lookups
 
 - `/resetin` prints countdowns and local times for the standard daily reset at 15:00 UTC and Tuesday weekly reset at 08:00 UTC. Individual activities may have other timers. See [reset schedules](https://ffxiv.consolegameswiki.com/wiki/Reset).
-- `/itemuses Iron Ingot` shows recipes, company workshop totals, special-shop exchanges and supported direct uses. Item IDs also work. Right-click an inventory item and choose **Item Uses** to look up its base item directly. Choose a match, filter by result or category, and page through long lists. The shop data can include limited or historical offers. Check availability and additional requirements in game.
+- `/itemuses Iron Ingot` shows recipes, company workshop totals, special-shop exchanges and supported direct uses. Item IDs also work. Right-click an inventory item and choose **Item Uses** to look up its base item directly. Choose **Map** beside an exchange to flag the trader on the in-game map. Expand **other traders** for alternative locations. Filter by NPC, zone, result or category, or tick **Maps only** to hide entries without a known location. The shop data can include limited or historical offers. Check availability and additional requirements in game.
+- Open "/fcsettings" for **Appearance** and **Activity**. Preview, save or share themes and review session and all-time searches, item views and map opens. Totals are stored locally across characters. Ctrl-click to reset the session while keeping all-time totals.
 
 The first lookup builds an in-memory index from local English game data on a background thread. No lookup is sent to a website. Partial names work.
 
