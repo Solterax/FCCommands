@@ -27,24 +27,9 @@ public static class PurchaseTests
         if (Purchase.RefreshLimit(99,999,4751,123) != 99 || Purchase.RefreshLimit(99,999,0,0) != 99 ||
             Purchase.RefreshLimit(50,999,4751,4751) != 50 || Purchase.RefreshLimit(99,150,4751,4751) != 150 ||
             Purchase.RefreshLimit(99,1000,4751,4751) != 99) throw new Exception("Unrelated limits");
-        Stock stock = new(40,1000,10000);
-        if (Purchase.Check(100,stock,10) != null ||
-            Purchase.Check(40,stock,10) != null ||
-            Purchase.Check(0,stock,10) == null ||
-            Purchase.Check(1001,stock,1) == null ||
-            Purchase.Check(999,stock,int.MaxValue) == null) throw new Exception("Quantity");
-        Offer item = new(1,2,3,4,5,1,10,999,"Bait","gil");
-        Purchase p = new(item,stock,999,99) { Pending=0, Confirmed=false, Next=0, Deadline=0 };
-        if (p.Batch != 99 || p.Cost != 9990 || !p.Matches(new(139,901,9010),99) ||
-            p.Matches(new(139,901,10000),99) || p.Matches(new(40,1000,9010),99)) throw new Exception("Payment");
-        p.Done = 990;
-        if (p.Batch != 9) throw new Exception("Remainder");
-        const string template = "Purchase   for  gil?";
-        if (!Purchase.IsGilPrompt(template,"Purchase 99 baits for 1,980 gil?",1980) ||
-            Purchase.IsGilPrompt(template,"Purchase 99 baits for 1,980 gil?",980) ||
-            Purchase.IsGilPrompt(template,"Leave the free company?",1980) ||
-            !Purchase.IsGilPrompt("  für  Gil kaufen?","99 Köder für 1.980 Gil kaufen?",1980))
-            throw new Exception("Dialog");
+        Purchase p = new(new Offer(1,5,10,"Bait"),new Stock(40,10000),999,30000);
+        if (p.Cost != 9990 || !p.Matches(new(1039,10)) ||
+            p.Matches(new(1039,10000)) || p.Matches(new(40,10))) throw new Exception("Payment");
     }
 }
 "@

@@ -28,7 +28,7 @@ public sealed unsafe partial class Plugin
             try
             {
                 var addon = Visible("Shop");
-                if ((nint)addon == editedShop && addon->IsReady && (uint)edit.Row < RowCount(addon,false))
+                if ((nint)addon == editedShop && addon->IsReady && (uint)edit.Row < RowCount(addon))
                 {
                     var shop = GilShop(addon);
                     int index = shop->VisibleItems[edit.Row];
@@ -131,7 +131,7 @@ public sealed unsafe partial class Plugin
         var list = node->GetAsAtkComponentList();
         if (list == null || list->ItemRendererList == null || list->ListLength is <= 0 or > 1000) return;
         var shop = GilShop(addon);
-        int rows = enable && shop != null ? RowCount(addon,false) : 0;
+        int rows = enable && shop != null ? RowCount(addon) : 0;
         var items = data.GetExcelSheet<Item>();
         for (int i = 0; i < list->ListLength; i++)
         {
@@ -183,7 +183,7 @@ public sealed unsafe partial class Plugin
                 edit.Layout?.Apply(field,label,input,false);
             }
         }
-        if (rows > 0 && order == null) ObserveNativePurchase(addon,rows);
+        if (rows > 0) ObserveNativePurchase(addon,rows);
         else observed = null;
     }
 
@@ -196,7 +196,7 @@ public sealed unsafe partial class Plugin
         if (observed is { } p)
         {
             if (player.ContentId != p.Offer.Owner || now >= p.Deadline) observed = null;
-            else if (ReadStock(p.Offer) is { } after && p.Matches(after,p.Quantity))
+            else if (ReadStock(p.Offer) is { } after && p.Matches(after))
             {
                 activity.Bought(p.Offer.Name,"gil",p.Quantity,p.Cost);
                 observed = null;
@@ -212,8 +212,8 @@ public sealed unsafe partial class Plugin
             int index = shop->VisibleItems[i];
             if (index < 0 || index >= shop->ItemsCount || index >= shop->Items.Length ||
                 shop->Items[index].ItemId != shop->TransactionItemId) continue;
-            if (ReadOffer(addon,false,i) is { } offer && ReadStock(offer) is { } before)
-                observed = new(offer,before,shop->TransactionItemCount,999) { Deadline = now + 30000 };
+            if (ReadOffer(shop,i) is { } offer && ReadStock(offer) is { } before)
+                observed = new(offer,before,shop->TransactionItemCount,now + 30000);
             return;
         }
     }

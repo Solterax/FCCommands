@@ -33,12 +33,11 @@ public sealed partial class Config
     public bool MainFallback { get; set; } = true;
     public bool ShopTools { get; set; }
     public bool Multiple { get; set; } = true;
-    public int BatchSize { get; set; } = 99;
 }
 
 public sealed unsafe partial class Plugin
 {
-    private string detail = "shop", tweakFilter = "";
+    private string detail = "", tweakFilter = "";
 
     private bool Enabled(string name) => Config.IsSettings(name) || !config.Disabled.Contains(name);
 
@@ -114,7 +113,7 @@ public sealed unsafe partial class Plugin
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
         "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
         "copy" => "Copy the plain item name from its right-click menu.",
-        "shop" => "Enter up to 999 in eligible gil shops or review larger orders in batches.",
+        "shop" => "Enter up to 999 in the gil shop quantity box, within the item’s stack limit.",
         "input" => "Fix command capitalization and full-width characters.",
         "/itemuses" => "Find recipes, exchanges and traders for an item.",
         "/resetin" => "Show time until daily and weekly resets.",
@@ -155,18 +154,21 @@ public sealed unsafe partial class Plugin
         bool Match(string title, string text, bool enabled) =>
             (category == "All" || category == title || (category == "Enabled" && enabled)) &&
             (query.Length == 0 || (title+" "+text).Contains(query,StringComparison.OrdinalIgnoreCase));
-        if (Match("NPC shops","Bulk Buy Buy Multiple Larger orders",config.ShopTools))
+        var showBulk = Match("NPC shops","Bulk Buy "+HoverDescription("shop"),config.ShopTools);
+        var showWarnings = Match("NPC shops","Skip Job and Level Mismatch Warnings "+HoverDescription("mismatch"),config.Mismatch);
+        if (category != "NPC shops" && (showBulk || showWarnings)) Heading("NPC shops");
+        if (showBulk)
         {
             count++;
-            Heading("NPC shops");
             if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
-            {
-                Wrapped("Enter up to 999 in the normal shop row and confirm in game. The stack limit still applies.");
-                if (config.ShopTools) DrawSpecialOrders();
-            }
+                Wrapped("Enter up to 999 or use + and - in the shop. The item’s stack limit still applies.");
         }
-        Extra("NPC shops","mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v,
-            () => Wrapped("This can complete a purchase. Permanent restrictions and other confirmations stay visible."));
+        if (showWarnings)
+        {
+            count++;
+            if (Row("mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v))
+                Wrapped("Accepts temporary equipment warnings and can complete a purchase. Hold Shift to review.");
+        }
         if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
         {
             count++;

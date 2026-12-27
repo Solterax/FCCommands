@@ -33,8 +33,8 @@ public static class ExtraTests
 Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.Linq;" + [Environment]::NewLine + $source)
 [FCCommands.ExtraTests]::Check()
 $rows = Get-Content (Join-Path $PSScriptRoot Tweaks.cs) -Raw
-foreach ($key in 'friends','objectives','emotes','turn','fade','easy','mismatch') {
-    if (!$rows.Contains('"' + $key + '" => "') -or !$rows.Contains('","' + $key + '","')) { throw "Missing row or hover description for $key" }
+foreach ($key in 'friends','objectives','emotes','turn','fade','easy','mismatch','shop') {
+    if (!$rows.Contains('"' + $key + '" => "') -or !($rows.Contains('","' + $key + '","') -or $rows.Contains('Row("' + $key + '","'))) { throw "Missing row or hover description for $key" }
 }
 if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }
 'Friend, scene, retry, shop and hover checks passed'

@@ -29,11 +29,9 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 ## NPC shops
 
-In `/utilitybelt` go to **NPC shops**, enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
+Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
 
 The tweak expands a standard 99 limit up to the item stack size or 999, whichever is smaller. It leaves lower limits, unique items, buyback, selling, special exchange windows and the Market Board alone. Disabling it restores the original quantity controls.
-
-For an order larger than one stack, open **Larger orders** inside Bulk Buy with the shop open. Enter the number to buy, regardless of how many you already have. These optional orders use automatic batches of 1 to 99 after review and approval. Supported single-payment item exchanges are also available here. Closing settings stops further batches. A submitted batch may still complete.
 
 ## Game lookups
 

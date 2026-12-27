@@ -67,7 +67,6 @@ public sealed unsafe partial class Plugin
     private void Draw()
     {
         CopyPendingName();
-        specialOrdersVisible = false;
         DrawObjectives();
         if (!open && !guideOpen && !config.FriendSearch) return;
         using var style = new CommandStyle(Palette);
@@ -95,7 +94,7 @@ public sealed unsafe partial class Plugin
         finally
         {
             ImGui.End();
-            if (!open) { leaveCandidate = 0; appearance.Cancel(); StopShopping("Settings closed."); }
+            if (!open) { leaveCandidate = 0; appearance.Cancel(); }
         }
     }
 
