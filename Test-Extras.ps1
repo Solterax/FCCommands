@@ -19,10 +19,14 @@ public static class ExtraTests
         Assert(ExtraRules.DifficultyOffered(["Normal","Easy","Very Easy"],labels),"offered");
         Assert(!ExtraRules.DifficultyOffered(["Normal"],labels),"first attempt");
         Assert(!ExtraRules.DifficultyOffered(["Normal","Easy","Resume"],labels),"resume point");
+        Assert(ExtraRules.ShopOwner(9,8,7,true),"active gil shop with indirect parent");
+        Assert(!ExtraRules.ShopOwner(9,8,7,false),"unrelated owner");
+        Assert(ExtraRules.ShopOwner(9,7,7,false),"direct host");
         const string current = "You cannot currently equip this item. Proceed with the transaction?";
         const string alternate = "You currently cannot equip this item. Proceed with the transaction?";
         Assert(ExtraRules.TemporaryWarning(current.Replace(". ",".\n"),current,alternate),"temporary");
         Assert(ExtraRules.TemporaryWarning(alternate,current,alternate),"alternate");
+        Assert(ExtraRules.TemporaryWarning(current,"","",current.Replace(". ",".\n")),"gil shop warning");
         foreach (var prompt in new[]{"","You will never be able to equip this item. Proceed with the transaction?","Purchase for gil?",current+" extra","Leave the free company?"})
             Assert(!ExtraRules.TemporaryWarning(prompt,current,alternate),"unrelated prompt");
         for (int mask=0;mask<32;mask++)

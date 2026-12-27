@@ -13,7 +13,7 @@ Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks 
 - **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. The filter follows list refreshes and online-first sorting. Clear the field or close the list to reset it.
 - **Game > Highlight Quest Objectives** shows nearby active quest markers. Choose a range, names, distance and tracked-only filtering. In search areas, a ring and arrow mark loaded, targetable quest objects. The area marker remains when no matching object is available.
 - **Game > Very Easy Solo Quest Battles** selects Very Easy once when the game presents all three options. Choose a different difficulty if desired and press Proceed yourself.
-- **NPC shops > Skip Job and Level Mismatch Warnings** accepts temporary equipment warnings. This can spend currency. Hold Shift when opening the prompt to review it. Permanent restrictions remain visible.
+- **NPC shops > Skip Job and Level Mismatch Warnings** accepts temporary equipment warnings. This can spend currency. Permanent restrictions remain visible.
 - **Game > Skip NPC Emotes** ends blocking NPC emotes during ordinary interactions. It leaves cinematics and player emotes alone.
 - **Settings > Advanced** reveals two optional Game tweaks for NPC fade waits and turn or gaze waits. Hiding them disables both. They can cause overlapping dialogue. Switch them off if an interaction stalls.
 

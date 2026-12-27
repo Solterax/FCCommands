@@ -9,11 +9,14 @@ internal static class ExtraRules
     internal static bool MatchesFriend(string[] terms,string name,string world) =>
         terms.All(t => name.Contains(t,StringComparison.OrdinalIgnoreCase) || world.Contains(t,StringComparison.OrdinalIgnoreCase));
 
-    internal static bool TemporaryWarning(string prompt, string current, string alternate)
+    internal static bool ShopOwner(ushort parent, ushort host, ushort shop, bool activeGilShop) =>
+        activeGilShop || parent == 0 || parent == shop || host == shop;
+
+    internal static bool TemporaryWarning(string prompt, string current, string alternate, string gil = "")
     {
         static string Normalize(string s) => string.Join(" ",s.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
         var text = Normalize(prompt);
-        return text.Length != 0 && (text == Normalize(current) || text == Normalize(alternate));
+        return text.Length != 0 && (text == Normalize(current) || text == Normalize(alternate) || text == Normalize(gil));
     }
 
     internal static bool DifficultyOffered(string[] options, string[] expected) =>

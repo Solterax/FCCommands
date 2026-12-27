@@ -1,4 +1,3 @@
-using Dalamud.Game.ClientState.Keys;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -27,7 +26,6 @@ public sealed unsafe partial class Plugin
     private readonly IClientState client;
     private readonly ICondition conditions;
     private readonly ISigScanner scanner;
-    private readonly IKeyState keyState;
     private bool cinematic => conditions[ConditionFlag.WatchingCutscene] || conditions[ConditionFlag.WatchingCutscene78] ||
         conditions[ConditionFlag.OccupiedInCutSceneEvent];
     private bool loading => conditions[ConditionFlag.BetweenAreas] || conditions[ConditionFlag.BetweenAreas51];
@@ -89,11 +87,13 @@ public sealed unsafe partial class Plugin
         foreach (var shop in Shops)
         {
             var owner = Visible(shop);
-            if (owner == null || !owner->IsReady || (window->ParentId != 0 && window->ParentId != owner->Id && window->HostId != owner->Id)) continue;
+            if (owner == null || !owner->IsReady) continue;
+            // A gil shop can route its confirmation through another UI owner.
+            if (!ExtraRules.ShopOwner(window->ParentId,window->HostId,owner->Id,
+                    shop == "Shop" && RowCount(owner) > 0)) continue;
             var timer = WorkSample.Start();
-            if (!ExtraRules.TemporaryWarning(NodeText(dialog->PromptText),Text(1962),Text(11502))) return;
+            if (!ExtraRules.TemporaryWarning(NodeText(dialog->PromptText),Text(1962),Text(11502),Text(2436))) return;
             warningSeen = window->Id;
-            if (keyState[VirtualKey.SHIFT]) return;
             window->FireCallbackInt(0);
             activity.Record("Equipment warning clicks",timer,true);
             return;

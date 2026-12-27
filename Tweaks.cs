@@ -108,7 +108,7 @@ public sealed unsafe partial class Plugin
         "friends" => "Filter the Friends List by character name and home world.",
         "objectives" => "Highlight nearby quest targets, including interactable items inside search areas.",
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
-        "mismatch" => "Accept temporary equipment mismatch warnings in NPC shops. Hold Shift to review.",
+        "mismatch" => "Automatically confirm temporary job and level warnings in NPC shops. This can complete the purchase.",
         "emotes" => "End NPC emotes that hold up ordinary dialogue. Cinematics are excluded.",
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
         "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
@@ -167,7 +167,7 @@ public sealed unsafe partial class Plugin
         {
             count++;
             if (Row("mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v))
-                Wrapped("Accepts temporary equipment warnings and can complete a purchase. Hold Shift to review.");
+                Wrapped("Automatically selects Yes and can spend currency. Permanent restrictions still require confirmation.");
         }
         if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
         {

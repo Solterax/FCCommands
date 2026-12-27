@@ -44,7 +44,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
         IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu,
-        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IKeyState keyState, IAddonLifecycle addonLifecycle)
+        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IAddonLifecycle addonLifecycle)
     {
         this.pi = pi;
         this.commands = commands;
@@ -59,7 +59,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.client = client;
         this.conditions = conditions;
         this.scanner = scanner;
-        this.keyState = keyState;
         this.addonLifecycle = addonLifecycle;
         config = Config.ForInstall(pi.GetPluginConfig() as Config, descriptions.Keys);
         config.Characters ??= new();
