@@ -2,6 +2,7 @@ using Dalamud.Hooking;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.Shell;
 using Lumina.Excel.Sheets;
 
 namespace FCCommands;
@@ -15,7 +16,7 @@ public sealed partial class Config
 public sealed unsafe partial class Plugin
 {
     private readonly IGameInteropProvider interop;
-    private Hook<UIModule.Delegates.ProcessChatBoxEntry>? inputHook;
+    private Hook<ShellCommandModule.Delegates.ExecuteCommandInner>? inputHook;
     private readonly HashSet<string> nativeCommands = new(StringComparer.Ordinal);
 
     private void SetCommandInput(bool enabled)
@@ -32,8 +33,8 @@ public sealed unsafe partial class Plugin
                 Add(row.Alias.ExtractText());
                 Add(row.ShortAlias.ExtractText());
             }
-            inputHook ??= interop.HookFromAddress<UIModule.Delegates.ProcessChatBoxEntry>(
-                UIModule.MemberFunctionPointers.ProcessChatBoxEntry, ProcessInput);
+            inputHook ??= interop.HookFromAddress<ShellCommandModule.Delegates.ExecuteCommandInner>(
+                ShellCommandModule.MemberFunctionPointers.ExecuteCommandInner, ProcessInput);
             inputHook.Enable();
             config.BetterCommandInput = true;
         }
@@ -45,7 +46,8 @@ public sealed unsafe partial class Plugin
         }
     }
 
-    private void ProcessInput(UIModule* ui, Utf8String* line, nint context, bool history)
+    // Handle typed input at shell dispatch, before native and Dalamud command lookup.
+    private void ProcessInput(ShellCommandModule* shell, Utf8String* line, UIModule* ui)
     {
         var original = inputHook!.Original;
         byte[]? corrected = null;
@@ -61,12 +63,12 @@ public sealed unsafe partial class Plugin
                     if (corrected != null) activity.Record("Commands corrected",timer,true);
                 }
             }
-            catch { corrected = null; }
+            catch { /* Keep any completed correction if statistics fail. */ }
         }
         // Call the original exactly once, including if another handler fails.
-        if (corrected == null) { original(ui,line,context,history); return; }
+        if (corrected == null) { original(shell,line,ui); return; }
         var replacement = new Utf8String(corrected.AsSpan());
-        try { original(ui,&replacement,context,history); }
+        try { original(shell,&replacement,ui); }
         finally { replacement.Dtor(); }
     }
 }

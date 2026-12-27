@@ -15,6 +15,9 @@ public static class InputTests
             if (got != expected) throw new Exception(input+" => "+got);
         }
         Test("/UTILITY","/utility");
+        Test("/UtILitY","/utility");
+        Test("/utility");
+        Test("/ＵTiＬｉＴY　Keep Case","/utility Keep Case");
         Test("/XlPlugins","/xlplugins");
         Test("/FcInvite First Last","/fcinvite First Last");
         Test("／utility","/utility");
