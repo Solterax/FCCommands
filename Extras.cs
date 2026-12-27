@@ -13,6 +13,7 @@ public sealed partial class Config
     public bool ObjectiveDistance { get; set; } = true;
     public bool ObjectiveNames { get; set; } = true;
     public int ObjectiveRange { get; set; } = 50;
+    public bool SkipNpcPurchases { get; set; }
     public bool Mismatch { get; set; }
     public bool VeryEasy { get; set; }
     public bool ShowCaution { get; set; }
@@ -36,6 +37,7 @@ public sealed unsafe partial class Plugin
     private void UpdateExtras()
     {
         if (config.VeryEasy) SelectDifficulty();
+        if (config.SkipNpcPurchases) ConfirmNpcPurchase();
         if (config.Mismatch) AcceptMismatch();
         else warningCheck = default;
     }

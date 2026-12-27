@@ -22,6 +22,14 @@ public static class ExtraTests
         Assert(ExtraRules.ShopOwner(9,8,7,true),"active gil shop with indirect parent");
         Assert(!ExtraRules.ShopOwner(9,8,7,false),"unrelated owner");
         Assert(ExtraRules.ShopOwner(9,7,7,false),"direct host");
+        const string boots = "pair of bronze sollerets";
+        const string buy = "Purchase 1 pair of bronze sollerets for 268 gil?";
+        Assert(ExtraRules.GilPurchase(buy,1,268,boots),"logged bronze sollerets");
+        Assert(ExtraRules.GilPurchase("Purchase 999 chicken eggs for 4,995 gil?",999,5,"chicken eggs"),"logged bulk");
+        Assert(!ExtraRules.GilPurchase(buy,2,134,boots) && !ExtraRules.GilPurchase(buy,1,267,boots)
+            && !ExtraRules.GilPurchase(buy,1,268,"bronze ingot"),"changed quantity, price or item");
+        foreach (var other in new[]{buy.Replace("gil","company credits"),buy.Replace("gil","gil (10 gil fee included)"),buy.Replace("Purchase","Sell"),"Leave company?"})
+            Assert(!ExtraRules.GilPurchase(other,1,268,boots),"unrelated prompt");
         const string current = "You cannot currently equip this item. Proceed with the transaction?";
         const string alternate = "You currently cannot equip this item. Proceed with the transaction?";
         Assert(ExtraRules.TemporaryWarning(current.Replace(". ",".\n"),current,alternate),"temporary");
@@ -37,7 +45,7 @@ public static class ExtraTests
 Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.Linq;" + [Environment]::NewLine + $source)
 [FCCommands.ExtraTests]::Check()
 $rows = Get-Content (Join-Path $PSScriptRoot Tweaks.cs) -Raw
-foreach ($key in 'friends','objectives','emotes','turn','fade','easy','mismatch','shop') {
+foreach ($key in 'friends','objectives','emotes','turn','fade','easy','mismatch','purchase','shop') {
     if (!$rows.Contains('"' + $key + '" => "') -or !($rows.Contains('","' + $key + '","') -or $rows.Contains('Row("' + $key + '","'))) { throw "Missing row or hover description for $key" }
 }
 if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }

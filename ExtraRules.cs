@@ -9,6 +9,15 @@ internal static class ExtraRules
     internal static bool MatchesFriend(string[] terms,string name,string world) =>
         terms.All(t => name.Contains(t,StringComparison.OrdinalIgnoreCase) || world.Contains(t,StringComparison.OrdinalIgnoreCase));
 
+    internal static bool GilPurchase(string prompt, int quantity, int price, string name)
+    {
+        if (quantity is < 1 or > 999 || price <= 0 || string.IsNullOrWhiteSpace(name)) return false;
+        long total = (long)quantity * price;
+        if (total > 999_999_999) return false;
+        var expected = FormattableString.Invariant($"Purchase {quantity} {name} for {total:N0} gil?");
+        return string.Join(" ",prompt.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)) == expected;
+    }
+
     internal static bool ShopOwner(ushort parent, ushort host, ushort shop, bool activeGilShop) =>
         activeGilShop || parent == 0 || parent == shop || host == shop;
 

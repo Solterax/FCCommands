@@ -7,6 +7,45 @@ namespace FCCommands;
 
 public sealed unsafe partial class Plugin
 {
+    private ushort purchaseSeen;
+
+    private void ConfirmNpcPurchase()
+    {
+        var window = Visible("SelectYesno");
+        if (window == null || !window->IsReady) { purchaseSeen = 0; return; }
+        if (purchaseSeen == window->Id || loading || cinematic || pending != null || objects.LocalPlayer == null) return;
+        var addon = Visible("Shop");
+        if (addon == null || !addon->IsReady || Visible("ItemSearchResult") != null) return;
+        var rows = RowCount(addon);
+        if (rows == 0) return;
+        var shop = GilShop(addon);
+        if (shop == null || shop->TransactionType != 1 || shop->TransactionItemId == 0 ||
+            shop->TransactionItemCount is < 1 or > 999) return;
+        var dialog = (FFXIVClientStructs.FFXIV.Client.UI.AddonSelectYesno*)window;
+        var yes = dialog->YesButton;
+        var box = dialog->ConfirmCheckBox;
+        if (yes == null || yes->OwnerNode == null || !yes->OwnerNode->IsVisible() || !yes->IsEnabled ||
+            (box != null && box->OwnerNode != null && box->OwnerNode->IsVisible())) return;
+        var prompt = NodeText(dialog->PromptText);
+        if (!prompt.StartsWith("Purchase ",StringComparison.Ordinal)) return;
+        var timer = WorkSample.Start();
+        for (int i = 0; i < rows; i++)
+        {
+            int index = shop->VisibleItems[i];
+            if (index < 0 || index >= shop->ItemsCount || index >= shop->Items.Length) continue;
+            ref var item = ref shop->Items[index];
+            if (item.ItemId != shop->TransactionItemId || item.IsHQ ||
+                data.GetExcelSheet<Item>().GetRowOrDefault(item.ItemId) is not { } info) continue;
+            int quantity = shop->TransactionItemCount;
+            string name = (quantity == 1 ? info.Singular : info.Plural).ExtractText();
+            if (!ExtraRules.GilPurchase(prompt,quantity,item.PriceBuy,name)) continue;
+            purchaseSeen = window->Id;
+            window->FireCallbackInt(0);
+            activity.Record("NPC purchase confirmation clicks",timer,true);
+            return;
+        }
+    }
+
     private bool dismissed;
     private nint lastShop;
 

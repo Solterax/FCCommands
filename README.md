@@ -13,6 +13,7 @@ Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks 
 - **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. The filter follows list refreshes and online-first sorting. Clear the field or close the list to reset it.
 - **Game > Highlight Quest Objectives** shows nearby active quest markers. Choose a range, names, distance and tracked-only filtering. In search areas, a ring and arrow mark loaded, targetable quest objects. The area marker remains when no matching object is available.
 - **Game > Very Easy Solo Quest Battles** selects Very Easy once when the game presents all three options. Choose a different difficulty if desired and press Proceed yourself.
+- **NPC shops > Skip NPC Purchase Confirmations** is off by default. It clicks OK for English gil purchase prompts matching the active NPC shop item, quantity and total, including Bulk Buy. It works independently of mismatch warnings.
 - **NPC shops > Skip Job and Level Mismatch Warnings** checks the purchase box when shown and confirms temporary equipment warnings. This can spend currency. Permanent restrictions remain visible.
 - **Game > Skip NPC Emotes** ends blocking NPC emotes during ordinary interactions. It leaves cinematics and player emotes alone.
 - **Settings > Advanced** reveals two optional Game tweaks for NPC fade waits and turn or gaze waits. Hiding them disables both. They can cause overlapping dialogue. Switch them off if an interaction stalls.
@@ -29,7 +30,7 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 ## NPC shops
 
-Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
+Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Check the quantity and cost before selecting the item if you enabled automatic purchase confirmations. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
 
 The tweak expands a standard 99 limit up to the item stack size or 999, whichever is smaller. It leaves lower limits, unique items, buyback, selling, special exchange windows and the Market Board alone. Disabling it restores the original quantity controls.
 

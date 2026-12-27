@@ -108,6 +108,7 @@ public sealed unsafe partial class Plugin
         "friends" => "Filter the Friends List by character name and home world.",
         "objectives" => "Highlight nearby quest targets, including interactable items inside search areas.",
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
+        "purchase" => "Automatically click OK on verified English NPC gil purchases, including Bulk Buy. This spends gil.",
         "mismatch" => "Automatically confirm temporary job and level warnings in NPC shops. This can complete the purchase.",
         "emotes" => "End NPC emotes that hold up ordinary dialogue. Cinematics are excluded.",
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
@@ -156,12 +157,19 @@ public sealed unsafe partial class Plugin
             (query.Length == 0 || (title+" "+text).Contains(query,StringComparison.OrdinalIgnoreCase));
         var showBulk = Match("NPC shops","Bulk Buy "+HoverDescription("shop"),config.ShopTools);
         var showWarnings = Match("NPC shops","Skip Job and Level Mismatch Warnings "+HoverDescription("mismatch"),config.Mismatch);
-        if (category != "NPC shops" && (showBulk || showWarnings)) Heading("NPC shops");
+        var showPurchase = Match("NPC shops","Skip NPC Purchase Confirmations "+HoverDescription("purchase"),config.SkipNpcPurchases);
+        if (category != "NPC shops" && (showBulk || showWarnings || showPurchase)) Heading("NPC shops");
         if (showBulk)
         {
             count++;
             if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
                 Wrapped("Enter up to 999 or use + and - in the shop. The item’s stack limit still applies.");
+        }
+        if (showPurchase)
+        {
+            count++;
+            if (Row("purchase","Skip NPC Purchase Confirmations",config.SkipNpcPurchases,v => config.SkipNpcPurchases = v))
+                Wrapped("Spends gil without asking when the item, quantity and total match the shop. Market board and other currencies still require confirmation.");
         }
         if (showWarnings)
         {
