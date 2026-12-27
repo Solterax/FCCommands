@@ -167,7 +167,7 @@ public sealed unsafe partial class Plugin
         {
             count++;
             if (Row("mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v))
-                Wrapped("Automatically selects Yes and can spend currency. Permanent restrictions still require confirmation.");
+                Wrapped("Ticks the purchase checkbox when shown and confirms the purchase. This can spend currency. Permanent restrictions still require confirmation.");
         }
         if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
         {

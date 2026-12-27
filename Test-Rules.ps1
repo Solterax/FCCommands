@@ -63,6 +63,10 @@ public static class RuleTests
                 (ushort)((mask & 2) != 0 ? 8 : 9), (mask & 4) != 0, (mask & 8) != 0, (mask & 16) != 0);
             if (allowed != (mask == 31)) throw new Exception("Confirmation guard " + mask);
         }
+        const string purchase = "Purchase despite being unable to equip.";
+        if (!Rules.ContainsText(new[]{"OK","Cancel",purchase},purchase) ||
+            Rules.ContainsText(new[]{"Leave company.","OK"},purchase))
+            throw new Exception("Shop checkbox label");
         if (Rules.CanConfirm(0, 0, 0, 0, true, true, true)) throw new Exception("Unarmed confirmation");
         if (Rules.Inviter("", "") != null || Rules.Inviter("","Aaa O'brien") != "Aaa O'brien"
             || Rules.Inviter("First Last", "Other Text") != "First Last") throw new Exception("Invitation name");

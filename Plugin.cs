@@ -545,20 +545,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         var expectedPrompt = Text(2853);
         var expectedLabel = Text(2909);
         var prompt = NodeText(dialog->PromptText);
-        var label = NodeText(box->ButtonTextNode);
-        var separateLabel = NodeText(dialog->AtkTextNode298);
-        var texts = new List<string> { prompt, label, separateLabel };
-        // SelectYesno can supply the caption separately from the checkbox component.
-        // Only inspect text values belonging to this dialog.
-        for (var i = 0; addon->AtkValues != null && i < addon->AtkValuesCount; i++)
-        {
-            var value = addon->AtkValues + i;
-            if (value->Type is AtkValueType.String or AtkValueType.ManagedString or AtkValueType.ConstString
-                && value->String.Value != null)
-                texts.Add(new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(value->String.AsSpan()).ExtractText());
-        }
-        AddVisibleText(&addon->UldManager, texts);
-        AddVisibleText(&box->UldManager, texts);
+        var texts = ConfirmationTexts(addon, prompt);
         if (!Rules.IsLeaveDialog(texts, expectedPrompt, expectedLabel) ||
             !Rules.ContainsText(new[] { prompt }, expectedPrompt))
         {
@@ -585,6 +572,33 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
         // Wait at least one framework update for the game to enable Yes.
         pending = request with { DialogAddress = (nint)addon, DialogId = addon->Id };
+        TickConfirmation(addon);
+    }
+
+    private static List<string> ConfirmationTexts(AtkUnitBase* addon, string prompt)
+    {
+        var dialog = (AddonSelectYesno*)addon;
+        var box = dialog->ConfirmCheckBox;
+        var label = NodeText(box->ButtonTextNode);
+        var separateLabel = NodeText(dialog->AtkTextNode298);
+        var texts = new List<string> { prompt, label, separateLabel };
+        // SelectYesno can supply the caption separately from the checkbox component.
+        // Only inspect text values belonging to this dialog.
+        for (var i = 0; addon->AtkValues != null && i < addon->AtkValuesCount; i++)
+        {
+            var value = addon->AtkValues + i;
+            if (value->Type is AtkValueType.String or AtkValueType.ManagedString or AtkValueType.ConstString
+                && value->String.Value != null)
+                texts.Add(new Lumina.Text.ReadOnly.ReadOnlySeStringSpan(value->String.AsSpan()).ExtractText());
+        }
+        AddVisibleText(&addon->UldManager, texts);
+        AddVisibleText(&box->UldManager, texts);
+        return texts;
+    }
+
+    private static void TickConfirmation(AtkUnitBase* addon)
+    {
+        var box = ((AddonSelectYesno*)addon)->ConfirmCheckBox;
         if (box->IsChecked) return;
 
         for (var e = box->OwnerNode->AtkEventManager.Event; e != null; e = e->NextEvent)

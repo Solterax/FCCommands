@@ -30,12 +30,14 @@ public sealed unsafe partial class Plugin
         conditions[ConditionFlag.OccupiedInCutSceneEvent];
     private bool loading => conditions[ConditionFlag.BetweenAreas] || conditions[ConditionFlag.BetweenAreas51];
     private ushort difficultySeen, warningSeen;
+    private (nint Address, ushort Id, ushort Shop) warningCheck;
     private static readonly string[] Shops = ["Shop","ShopExchangeItem","ShopExchangeCurrency","InclusionShop","GrandCompanyExchange","ShopExchangeItemDialog"];
 
     private void UpdateExtras()
     {
         if (config.VeryEasy) SelectDifficulty();
         if (config.Mismatch) AcceptMismatch();
+        else warningCheck = default;
     }
 
     private void SelectDifficulty()
@@ -78,12 +80,11 @@ public sealed unsafe partial class Plugin
     private void AcceptMismatch()
     {
         var window = Visible("SelectYesno");
-        if (window == null || !window->IsReady) { warningSeen = 0; return; }
+        if (window == null || !window->IsReady) { warningSeen = 0; warningCheck = default; return; }
         if (warningSeen == window->Id || pending != null || loading || cinematic) return;
         var dialog = (AddonSelectYesno*)window;
         if (dialog->PromptText == null || dialog->YesButton == null || dialog->YesButton->OwnerNode == null ||
-            !dialog->YesButton->OwnerNode->IsVisible() || !dialog->YesButton->IsEnabled) return;
-        if (dialog->ConfirmCheckBox != null && dialog->ConfirmCheckBox->OwnerNode != null && dialog->ConfirmCheckBox->OwnerNode->IsVisible()) return;
+            !dialog->YesButton->OwnerNode->IsVisible()) return;
         foreach (var shop in Shops)
         {
             var owner = Visible(shop);
@@ -92,7 +93,26 @@ public sealed unsafe partial class Plugin
             if (!ExtraRules.ShopOwner(window->ParentId,window->HostId,owner->Id,
                     shop == "Shop" && RowCount(owner) > 0)) continue;
             var timer = WorkSample.Start();
-            if (!ExtraRules.TemporaryWarning(NodeText(dialog->PromptText),Text(1962),Text(11502),Text(2436))) return;
+            var prompt = NodeText(dialog->PromptText);
+            if (!ExtraRules.TemporaryWarning(prompt,Text(1962),Text(11502),Text(2436))) return;
+            var box = dialog->ConfirmCheckBox;
+            var yes = dialog->YesButton;
+            if (box != null && box->OwnerNode != null && box->OwnerNode->IsVisible())
+            {
+                if (!Rules.ContainsText(ConfirmationTexts(window,prompt),Text(11504))) return;
+                if (warningCheck.Address == 0)
+                {
+                    if (!box->IsEnabled) return;
+                    warningCheck = ((nint)window,window->Id,owner->Id);
+                    TickConfirmation(window);
+                    return;
+                }
+                // Recheck the shop and dialog after the game processes the checkbox.
+                if (warningCheck.Shop != owner->Id ||
+                    !Rules.CanConfirm(warningCheck.Address,warningCheck.Id,(nint)window,window->Id,
+                        box->IsChecked,yes->OwnerNode->IsVisible(),yes->IsEnabled)) return;
+            }
+            else if (warningCheck.Address != 0 || !yes->IsEnabled) return;
             warningSeen = window->Id;
             window->FireCallbackInt(0);
             activity.Record("Equipment warning clicks",timer,true);
