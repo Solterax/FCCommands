@@ -9,6 +9,10 @@ public sealed unsafe partial class Plugin
     // Shop.uld: list 16 uses renderer 1016, whose fourth node is numeric input 1007.
     // The buyback list (17) and sell prompts are separate controls.
     private readonly Dictionary<nint, QuantityEdit> quantityEdits = [];
+    private const int ExtraQuantityWidth = 22;
+    private const ushort QuantityWidth = 70 + ExtraQuantityWidth;
+    private const int QuantityX = 277 - ExtraQuantityWidth;
+    private const ushort ItemNameWidth = 250 - ExtraQuantityWidth;
     private readonly record struct QuantityEdit(int Digits, int Max, bool Widened);
     private nint editedShop;
     private Purchase? observed;
@@ -64,9 +68,9 @@ public sealed unsafe partial class Plugin
                     edit = new(input->Digits,limit,widen);
                     if (widen)
                     {
-                        label->SetWidth(236);
-                        field->SetXFloat(263);
-                        field->SetWidth(84);
+                        label->SetWidth(ItemNameWidth);
+                        field->SetXFloat(QuantityX);
+                        field->SetWidth(QuantityWidth);
                     }
                 }
                 if (!patched || edit.Max != limit) quantityEdits[key] = edit with { Max = limit };
@@ -79,11 +83,11 @@ public sealed unsafe partial class Plugin
                 if (input->Data.Max == edit.Max) input->Data.Max = 99;
                 if (input->Digits == 3) input->Digits = edit.Digits;
                 if (input->Value > input->Data.Max) input->SetValue(input->Data.Max);
-                if (edit.Widened && field->Width == 84 && field->X == 263)
+                if (edit.Widened && field->Width == QuantityWidth && field->X == QuantityX)
                 {
                     field->SetWidth(70);
                     field->SetXFloat(277);
-                    if (label != null && label->Width == 236) label->SetWidth(250);
+                    if (label != null && label->Width == ItemNameWidth) label->SetWidth(250);
                 }
             }
         }
