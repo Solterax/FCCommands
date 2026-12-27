@@ -28,7 +28,7 @@ public sealed unsafe partial class Plugin
     private string detail = "shop", tweakFilter = "";
     private bool scrollLeave;
 
-    private bool Enabled(string name) => name is "/fcsettings" or "/extracommands" || !config.Disabled.Contains(name);
+    private bool Enabled(string name) => name is "/fcsettings" or "/utilitybelt" or "/extracommands" || !config.Disabled.Contains(name);
 
     private void Save() => pi.SavePluginConfig(config);
     private void Option(string label, bool value, Action<bool> set)
@@ -180,7 +180,7 @@ public sealed unsafe partial class Plugin
                         case "/xlfind": Option("Fall back to the main window",config.MainFallback,v => config.MainFallback = v); break;
                         case "/xlwhich": Option("Include internal ID",config.OwnerId,v => config.OwnerId = v); break;
                         case "/xlcommands": Slider("Commands per line",config.GroupSize,1,15,v => config.GroupSize = v); break;
-                        case "/xlupdate": Wrapped("Includes third-party plugins. Update Extra Commands separately via /xlplugins."); break;
+                        case "/xlupdate": Wrapped("Includes third-party plugins. Update Utility Belt separately via /xlplugins."); break;
                     }
                     ImGui.Separator();
                 }

@@ -59,9 +59,10 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         appearance = new(config, () => pi.SavePluginConfig(config));
         activity = new(pi.ConfigDirectory.FullName);
         updates = new(chat, framework, "FCCommands");
-        Register("/extracommands", "Open Extra Commands tweaks.");
+        Register("/utilitybelt", "Open Utility Belt tweaks.");
+        Register("/extracommands", "Compatibility shortcut for /utilitybelt.");
         Register("/xlcheck", "Preview available plugin updates.");
-        Register("/xlupdate", "Install eligible updates except Extra Commands.");
+        Register("/xlupdate", "Install eligible updates except Utility Belt.");
         Register("/resetin", "Show time until the standard daily and weekly resets.");
         Register("/itemuses", "Search item uses by English name or item ID.");
         Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
@@ -95,7 +96,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         else Warn($"Another plugin already owns {command}.");
     }
 
-    private void Warn(string message) => chat.PrintError("[Extra Commands] " + message);
+    private void Warn(string message) => chat.PrintError("[Utility Belt] " + message);
     private void Open()
     {
         leaveCandidate = 0;
@@ -164,7 +165,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         if (!Enabled(command)) return;
         if (command is "/xlcheck" or "/xlupdate") { updates.Handle(command,args); return; }
-        if (command == "/extracommands") { Open(); return; }
+        if (command is "/utilitybelt" or "/extracommands") { Open(); return; }
         if (command == "/resetin") { ShowResets(args); return; }
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
@@ -217,7 +218,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             finally { line.Dtor(); }
             pending = request with { SearchName = name, World = (ushort)me.HomeWorld.RowId,
                 Deadline = Environment.TickCount64 + 15000 };
-            chat.Print($"[Extra Commands] Searching for {name}...");
+            chat.Print($"[Utility Belt] Searching for {name}...");
             return;
         }
         if (found.Length > 1) { Warn("Multiple matches. Invite cancelled."); return; }
@@ -267,7 +268,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         }
         if (!config.Travel) return;
         joining = new Rules.JoinWait(id, Environment.TickCount64);
-        chat.Print("[Extra Commands] Waiting for FC membership before running /li fc.");
+        chat.Print("[Utility Belt] Waiting for FC membership before running /li fc.");
     }
 
     private void Update(IFramework _)
@@ -355,7 +356,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         }
         if (request.Deadline - now > 13000) return;
         pending = request with { Prompted = true };
-        chat.Print($"[Extra Commands] Right-click {request.SearchName} in Player Search to continue the invite.");
+        chat.Print($"[Utility Belt] Right-click {request.SearchName} in Player Search to continue the invite.");
     }
 
     private static AtkUnitBase* SearchWindow()

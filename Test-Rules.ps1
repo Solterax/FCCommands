@@ -15,9 +15,9 @@ public static class RuleTests
         if (!Rules.IsTabLabel(" INFO ", "Info") || Rules.IsTabLabel("", "") ||
             Rules.IsTabLabel("Members", "Info") || Rules.IsTabLabel("Info", "Rank"))
             throw new Exception("FC Info tab selection");
-        int Rank(string input) => Rules.MatchPlugin(Rules.Key(input), "Extra Commands", "FCCommands");
-        if (Rank("  extra-commands ") != 2 || Rank("fccommands") != 2 ||
-            Rank("\"Extra Com\"") != 1 || Rank("missing") != 0 || Rank("  ") != 0)
+        int Rank(string input) => Rules.MatchPlugin(Rules.Key(input), "Utility Belt", "FCCommands");
+        if (Rank("  utility-belt ") != 2 || Rank("fccommands") != 2 ||
+            Rank("\"Utility Be\"") != 1 || Rank("missing") != 0 || Rank("  ") != 0)
             throw new Exception("Plugin lookup ranking");
         if (Rules.CommandKey("li") != "/li" || Rules.CommandKey(" /li ") != "/li" ||
             Rules.CommandKey("/li fc") != null || Rules.CommandKey("/") != null ||

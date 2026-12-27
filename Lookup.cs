@@ -2,7 +2,7 @@ namespace FCCommands;
 
 public sealed unsafe partial class Plugin
 {
-    private void Print(string message) => chat.Print("[Extra Commands] " + message);
+    private void Print(string message) => chat.Print("[Utility Belt] " + message);
 
     private void Lookup(string command, string args)
     {

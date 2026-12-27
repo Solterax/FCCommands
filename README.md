@@ -1,12 +1,12 @@
-# Extra Commands
+# Utility Belt
 
-Install **Extra Commands** from [Solterax's Dalamud repository](https://raw.githubusercontent.com/Solterax/DalamudPlugins/main/pluginmaster.json).
+Install **Utility Belt** from [Solterax's Dalamud repository](https://raw.githubusercontent.com/Solterax/DalamudPlugins/main/pluginmaster.json).
 
-Existing FC Commands installations update in place. The internal ID stays FCCommands so the leave list carries over.
+Extra Commands and FC Commands update in place. The internal ID stays FCCommands to preserve your settings, activity history and leave permissions.
 
 ## Tweaks
 
-Open `/extracommands` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. Existing commands default to enabled. Disabling a command releases its name immediately. Both settings shortcuts stay available.
+Open `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. Existing commands default to enabled. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
 ## NPC shops
 
@@ -46,7 +46,7 @@ Plugin name lookups match installed plugin names and internal IDs. Exact matches
 
 These commands use [Solterax XL Update](https://github.com/Solterax/XLUpdate/tree/a2767c5). Use one provider at a time. If either command is already registered, disable the Update Plugins tweak or standalone XL Update and select **Conflict · retry** beside the affected command. No other plugin is required.
 
-The updater respects Dalamud's manual update setting for disabled plugins. It skips development plugins, pending deletions and Extra Commands itself. Update Extra Commands through `/xlplugins`. Avoid running concurrent updates across clients. If Dalamud changes its internal update API, use the built-in installer.
+The updater respects Dalamud's manual update setting for disabled plugins. It skips development plugins, pending deletions and Utility Belt itself. Update Utility Belt through `/xlplugins`. Avoid running concurrent updates across clients. If Dalamud changes its internal update API, use the built-in installer.
 
 ## Free Company
 

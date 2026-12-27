@@ -76,7 +76,7 @@ public sealed unsafe partial class Plugin
         var available = ImGui.GetMainViewport().WorkSize;
         ImGui.SetNextWindowSize(Vector2.Min(new Vector2(53,34)*Unit,available*.95f), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(Vector2.Min(new Vector2(28,16)*Unit,available),available);
-        var visible = ImGui.Begin("Extra Commands###FCCommands", ref open);
+        var visible = ImGui.Begin("Utility Belt###FCCommands", ref open);
         try
         {
             TitleCollapse(ref settingsCollapse);

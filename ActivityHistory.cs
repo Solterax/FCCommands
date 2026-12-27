@@ -44,7 +44,7 @@ internal sealed class Totals
 
     internal string Report(string period)
     {
-        var sb = new StringBuilder($"Extra Commands {typeof(Totals).Assembly.GetName().Version} | {period}\n");
+        var sb = new StringBuilder($"Utility Belt {typeof(Totals).Assembly.GetName().Version} | {period}\n");
         sb.AppendLine($"Active task time {Sum.Milliseconds:F2} ms | Thread allocations {Sum.Bytes:N0} bytes");
         sb.AppendLine("Task | Runs | Confirmed | Active ms | Mean ms | Allocated bytes");
         foreach (var (name,c) in Tasks.OrderByDescending(x=>x.Value.Runs))

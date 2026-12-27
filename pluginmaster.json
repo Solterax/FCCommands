@@ -1,10 +1,10 @@
 [
   {
     "Author": "Solterax",
-    "Name": "Extra Commands",
+    "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.0.0.0",
-    "Description": "Use /extracommands to configure individual tweaks. Enable NPC shops for Buy Multiple and Buy Until. Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses then select Map to flag an exchange trader. Use /fcsettings for Appearance and Activity. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Extra Commands separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. Tick the checkbox and Ctrl-click Confirm to add a character. For allowed characters, /fcleave leaves automatically, including the final Yes.",
+    "AssemblyVersion": "2.0.1.0",
+    "Description": "Use /utilitybelt to configure individual tweaks. Enable NPC shops for Buy Multiple and Buy Until. Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses then select Map to flag an exchange trader. Use /fcsettings for Appearance and Activity. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Utility Belt separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. Tick the checkbox and Ctrl-click Confirm to add a character. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
     "Tags": [
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Toggle commands, buy in batches at NPC shops and find item uses.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.0.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.0.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798369132",
-    "Changelog": "Use /extracommands to search tweaks, enable individual commands and edit their settings. Existing commands and leave permissions carry over. Under NPC shops, opt into Buy Multiple and Buy Until for stackable gil purchases and supported single-payment item exchanges. Review the total before approving automatic batches of up to 99. The native cap is unchanged. Check your first purchase in game as these interactions have only been tested offline."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.0.1/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.0.1/FCCommands-plugin.zip",
+    "LastUpdate": "1798369487",
+    "Changelog": "Extra Commands is now Utility Belt. Open /utilitybelt to manage command tweaks and opt into Buy Multiple and Buy Until under NPC shops. Existing settings, leave permissions, /extracommands and /fcsettings carry over."
   }
 ]

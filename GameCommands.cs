@@ -196,7 +196,7 @@ public sealed unsafe partial class Plugin
                 guide = guideTask.Result;
                 FindMatches();
             }
-            Tool(Dalamud.Interface.FontAwesomeIcon.Cog,"Extra Commands settings",0);
+            Tool(Dalamud.Interface.FontAwesomeIcon.Cog,"Utility Belt settings",0);
             ImGui.SameLine();
             Tool(Dalamud.Interface.FontAwesomeIcon.History,"Activity history and performance",1);
             ImGui.SameLine();

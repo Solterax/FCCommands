@@ -126,7 +126,7 @@ internal sealed class AppearanceEditor(Config config, Action save)
         {
             if (child.Success)
             {
-                CommandStyle.Button(edit, "Extra Commands##preview", new Vector2(-1, 0));
+                CommandStyle.Button(edit, "Utility Belt##preview", new Vector2(-1, 0));
                 ImGui.Indent(s * .75f);
                 ImGui.Spacing();
                 ImGui.TextColored(edit[Tone.Heading], Samples[sample].ToUpperInvariant());

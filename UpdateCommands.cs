@@ -23,15 +23,15 @@ internal sealed class Commands : IDisposable
         if (disposed) return;
         if (!string.IsNullOrWhiteSpace(args))
         {
-            chat.Print($"[Extra Commands] Usage: {command}");
+            chat.Print($"[Utility Belt] Usage: {command}");
             return;
         }
         if (Interlocked.Exchange(ref busy, 1) != 0)
         {
-            chat.Print("[Extra Commands] Already running.");
+            chat.Print("[Utility Belt] Already running.");
             return;
         }
-        chat.Print("[Extra Commands] Checking repositories...");
+        chat.Print("[Utility Belt] Checking repositories...");
         _ = Task.Run(async () =>
         {
             try
@@ -52,7 +52,7 @@ internal sealed class Commands : IDisposable
     {
         if (!disposed) _ = framework.RunOnFrameworkThread(() =>
         {
-            if (!disposed) chat.Print("[Extra Commands] " + message);
+            if (!disposed) chat.Print("[Utility Belt] " + message);
         });
     }
 
