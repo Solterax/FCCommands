@@ -11,24 +11,22 @@ public sealed unsafe partial class Plugin
     private readonly Dictionary<nint, QuantityEdit> quantityEdits = [];
     private readonly record struct QuantityEdit(int Digits, int Max, QuantityLayout? Layout);
 
-    // Keep the right edge anchored. Resizing the outer component alone can
-    // leave its text, background and mouse target at their two-digit widths.
+    // Expand only the number area to the left. Leave the input container,
+    // native +/- controls and their event targets at their original positions.
     private sealed class QuantityLayout
     {
         private const int Extra = 32;
-        private readonly float left;
-        private readonly ushort width, nameWidth;
+        private readonly ushort nameWidth;
         private readonly List<(uint Id, ushort Width, float X)> parts = [];
 
-        internal QuantityLayout(AtkResNode* field, AtkResNode* label, AtkComponentNumericInput* input)
+        internal QuantityLayout(AtkResNode* label, AtkComponentNumericInput* input)
         {
-            left = field->X;
-            width = field->Width;
             nameWidth = label == null ? (ushort)0 : label->Width;
-            for (uint id = 4; id <= 9; id++)
+            // Background, text, frame and text input collision. Buttons are 6 and 7.
+            foreach (uint id in new uint[] { 4, 5, 8, 9 })
             {
                 var node = input->GetNodeById(id);
-                if (node == null || node == field) continue;
+                if (node == null || node == (AtkResNode*)input->OwnerNode) continue;
                 parts.Add((id,node->Width,node->X));
             }
         }
@@ -37,28 +35,32 @@ public sealed unsafe partial class Plugin
         {
             int extra = expanded ? Extra : 0;
             if (label != null && nameWidth > 0)
-                Width(label,expanded ? Math.Min(nameWidth,Math.Max(1,(int)(left-extra-label->X))) : nameWidth);
-            Move(field,left-extra);
-            Width(field,width+extra);
+                Width(label,expanded ? Math.Min(nameWidth,Math.Max(1,(int)(field->X-extra-label->X))) : nameWidth);
             foreach (var part in parts)
             {
                 var node = input->GetNodeById(part.Id);
                 if (node == null || node == field) continue;
-                if (part.Id is 6 or 7)
+                var x = part.X-extra;
+                var width = part.Width+extra;
+                if (expanded && part.Id == 9)
                 {
-                    Width(node,part.Width);
-                    Move(node,part.X+extra);
+                    // The native text hit area extends slightly into the first
+                    // button's margin. Keep the two click regions disjoint.
+                    var plus = input->PlusButtonComponent;
+                    var minus = input->MinusButtonComponent;
+                    if (plus != null && plus->OwnerNode != null && minus != null && minus->OwnerNode != null)
+                    {
+                        var edge = Math.Min(plus->OwnerNode->X,minus->OwnerNode->X);
+                        if (edge > part.X) width = Math.Min(width,(int)(edge-x));
+                    }
                 }
-                else Width(node,part.Width+extra);
+                if (node->X != x) node->SetXFloat(x);
+                Width(node,width);
             }
 
             static void Width(AtkResNode* node, int value)
             {
                 if (node->Width != value) node->SetWidth((ushort)value);
-            }
-            static void Move(AtkResNode* node, float x)
-            {
-                if (node->X != x) node->SetXFloat(x);
             }
         }
     }
@@ -113,7 +115,7 @@ public sealed unsafe partial class Plugin
                 if (!patched) edit = new(input->Digits,limit,null);
                 if (edit.Layout == null && field->Width is >= 60 and <= 85 && field->X > 200)
                 {
-                    edit = edit with { Layout = new QuantityLayout(field,label,input) };
+                    edit = edit with { Layout = new QuantityLayout(label,input) };
                     quantityEdits[key] = edit;
                 }
                 edit.Layout?.Apply(field,label,input,true);

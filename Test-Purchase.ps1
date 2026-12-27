@@ -63,6 +63,25 @@ if ($Sqpack) {
             throw 'Unexpected three-digit input layout'
         }
         "Three-digit text area: $($text.W+$delta+$extra) layout units"
+        if ($box.Node.ComponentNodeData.Add -ne 1 -or $box.Clip -or
+            $source -notmatch 'new uint\[\] \{ 4, 5, 8, 9 \}' -or
+            $source -match 'field->Set(Width|XFloat)|input->Data.Add\s*=') {
+            throw 'Native step or button layout changed'
+        }
+        $firstButton = [Math]::Min([int]$plus.X,[int]$minus.X) + $delta
+        $hitLeft = $hit.X - $extra
+        $hitRight = $hitLeft + [Math]::Min([int]($hit.W+$delta+$extra),[int]($firstButton-$hitLeft))
+        foreach ($button in $plus,$minus) {
+            $buttonLayout = $shop.Components | Where-Object Id -eq $button.NodeType
+            $collision = $buttonLayout.Nodes | Where-Object NodeType -eq 8
+            if (!$collision -or $hitRight -gt ($button.X+$delta+$collision.X) -or $collision.W -le 0) {
+                throw 'Number entry overlaps a native button'
+            }
+        }
+        if ($hitRight -lt ($text.X+$text.W+$delta) -or $hitLeft -gt ($text.X-$extra)) {
+            throw 'Number entry no longer covers the digits'
+        }
+        "Native + and - targets clear of numeric input, step size 1"
         $item = $game.Excel.GetSheet[Lumina.Excel.Sheets.Item]([Lumina.Data.Language]::English).GetRow(4751)
         if ($item.Name.ExtractText() -ne 'Mineral Water' -or $item.StackSize -ne 999 -or $item.IsUnique -or
             $item.IsCollectable -or $item.PriceMid * 999 -ne 3996) { throw 'Mineral Water data changed' }
