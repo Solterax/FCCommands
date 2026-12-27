@@ -8,10 +8,6 @@ internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, long Dea
     internal long Cost => (long)Quantity * Offer.Price;
     internal bool Matches(Stock now) => now.Held == Start.Held + Quantity && now.Money == Start.Money - Cost;
 
-    internal const uint TankId = 10155;
-    internal static int TankLimit(uint item, int native, uint credits, uint price) =>
-        item == TankId && native == 99 && price > 0 ? (int)Math.Min(999u,credits/price) : 0;
-
     internal static int NativeLimit(int maximum, int stack, bool restricted) =>
         maximum == 99 && !restricted && stack > maximum ? Math.Min(999,stack) : maximum;
 

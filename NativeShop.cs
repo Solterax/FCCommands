@@ -53,7 +53,7 @@ public sealed unsafe partial class Plugin
     // native +/- controls and their event targets at their original positions.
     private sealed class QuantityLayout
     {
-        internal const int Extra = 32;
+        private const int Extra = 32;
         private readonly ushort nameWidth;
         private readonly List<(uint Id, ushort Width, float X)> parts = [];
 

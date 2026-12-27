@@ -113,7 +113,7 @@ public sealed unsafe partial class Plugin
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
         "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
         "copy" => "Copy the plain item name from its right-click menu.",
-        "shop" => "Buy up to 999 in gil shops or the FC workshop’s Ceruleum Tank Credit Exchange.",
+        "shop" => "Enter up to 999 in the gil shop quantity box, within the item’s stack limit.",
         "input" => "Fix command capitalization and full-width characters.",
         "/itemuses" => "Find recipes, exchanges and traders for an item.",
         "/resetin" => "Show time until daily and weekly resets.",
@@ -161,7 +161,7 @@ public sealed unsafe partial class Plugin
         {
             count++;
             if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
-                Wrapped("Enter up to 999 or use + and - in eligible gil shops and the FC workshop. Check the total before spending FC credits.");
+                Wrapped("Enter up to 999 or use + and - in the shop. The item’s stack limit still applies.");
         }
         if (showWarnings)
         {

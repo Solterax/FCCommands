@@ -622,7 +622,6 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         ClearFriendFilter();
         friendHook?.Dispose();
         inputHook?.Dispose();
-        UpdateTanks(false);
         if (maximumHook != null || quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
         contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();
