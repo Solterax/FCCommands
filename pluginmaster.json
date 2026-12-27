@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.2.0.0",
+    "AssemblyVersion": "2.2.1.0",
     "Description": "All tweaks start disabled on new installs. Use /utility or /utilitybelt to enable them. Better Command Input corrects slash command capitalization and full-width characters. Enable Bulk Buy in NPC shops to enter up to 999 in the normal gil shop quantity box. Buy Until is available in settings. Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses then select Map to flag an exchange trader. Use /fcsettings for Appearance and Activity. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Utility Belt separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. Tick the checkbox and Ctrl-click Confirm to add a character. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Toggle commands, buy up to 999 in gil shops and find item uses.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.2.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.2.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798398601",
-    "Changelog": "Enable Better Command Input under /utility > Tweaks > Game to correct capitalization and full-width characters in game and plugin commands. Removing leading spaces is separately optional. Both settings start disabled."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.2.1/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.2.1/FCCommands-plugin.zip",
+    "LastUpdate": "1798398702",
+    "Changelog": "Hover over any command name or checkbox in Tweaks for a short description. Expand the row for full help and settings."
   }
 ]

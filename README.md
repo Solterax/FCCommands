@@ -6,7 +6,7 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 ## Tweaks
 
-Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
+Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Hover over a command or its checkbox for a short description. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
 ## Better Command Input
 

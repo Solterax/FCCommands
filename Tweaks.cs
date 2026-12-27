@@ -101,13 +101,34 @@ public sealed unsafe partial class Plugin
         finally { ImGui.EndChild(); }
     }
 
+    private static string HoverDescription(string key) => key switch
+    {
+        "shop" => "Buy up to 999 in gil shops or top up to a target quantity.",
+        "input" => "Fix command capitalization and full-width characters.",
+        "/itemuses" => "Find recipes, exchanges and traders for an item.",
+        "/resetin" => "Show time until daily and weekly resets.",
+        "/fcinvite" => "Invite a player on your home world to your FC.",
+        "/fcaccept" => "Accept a pending FC invite and optionally travel to the estate.",
+        "/fcleave" => "Leave the FC automatically on an approved character.",
+        "/xlwhich" => "Find which plugin owns a command.",
+        "/xlcommands" => "List a plugin’s registered commands.",
+        "/xlfind" => "Open a plugin’s settings by name.",
+        "/xlpluginversion" => "Check a plugin’s installed version.",
+        "/xlrepo" => "Show which repository a plugin came from.",
+        "/xlcheck" => "Preview available plugin updates.",
+        "/xlupdate" => "Install eligible updates except Utility Belt.",
+        _ => descriptions[key],
+    };
+
     private bool Row(string key, string title, bool enabled, Action<bool> toggle)
     {
         Option("##enable"+key,enabled,toggle);
-        Tooltip(enabled ? "Disable " + title : "Enable " + title);
+        var hint = HoverDescription(key);
+        Tooltip(hint);
         ImGui.SameLine();
         ImGui.SetNextItemOpen(detail == key);
         var expanded = ImGui.CollapsingHeader(title+"###details"+key);
+        Tooltip(hint);
         if (expanded != (detail == key))
         {
             detail = expanded ? key : "";
@@ -169,7 +190,6 @@ public sealed unsafe partial class Plugin
                 try
                 {
                     var expanded = Row(name,name,Enabled(name),on => Toggle(name,on));
-                    Tooltip(descriptions[name]);
                     if (Enabled(name) && !registered.Contains(name))
                     {
                         if (CommandStyle.Button(Palette,"Conflict · retry")) RefreshCommand(name);
