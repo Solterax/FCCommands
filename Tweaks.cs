@@ -4,6 +4,18 @@ namespace FCCommands;
 
 public sealed partial class Config
 {
+    internal static bool IsSettings(string name) =>
+        name is "/fcsettings" or "/utility" or "/utilitybelt" or "/extracommands";
+
+    // Keep an existing empty Disabled set intact. It means every command was enabled.
+    internal static Config ForInstall(Config? saved, IEnumerable<string> commands) => saved ?? new Config
+    {
+        Disabled = commands.Where(name => !IsSettings(name)).ToHashSet(),
+        ShopTools = false,
+        Multiple = false,
+        Until = false,
+    };
+
     public HashSet<string> Disabled { get; set; } = [];
     public HashSet<string> Hidden { get; set; } = [];
     public HashSet<string> Exact { get; set; } = [];
@@ -24,11 +36,10 @@ public sealed partial class Config
 
 public sealed unsafe partial class Plugin
 {
-    private readonly Dictionary<string,string> descriptions = [];
     private string detail = "shop", tweakFilter = "";
     private bool scrollLeave;
 
-    private bool Enabled(string name) => name is "/fcsettings" or "/utility" or "/utilitybelt" or "/extracommands" || !config.Disabled.Contains(name);
+    private bool Enabled(string name) => Config.IsSettings(name) || !config.Disabled.Contains(name);
 
     private void Save() => pi.SavePluginConfig(config);
     private void Option(string label, bool value, Action<bool> set)

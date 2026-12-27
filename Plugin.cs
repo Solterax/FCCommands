@@ -54,27 +54,12 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.framework = framework;
         this.contextMenu = contextMenu;
         this.data = data;
-        config = pi.GetPluginConfig() as Config ?? new();
+        config = Config.ForInstall(pi.GetPluginConfig() as Config, descriptions.Keys);
         config.Characters ??= new();
         appearance = new(config, () => pi.SavePluginConfig(config));
         activity = new(pi.ConfigDirectory.FullName);
         updates = new(chat, framework, "FCCommands");
-        Register("/utility", "Open Utility Belt tweaks.");
-        Register("/utilitybelt", "Open Utility Belt tweaks.");
-        Register("/extracommands", "Compatibility shortcut for /utilitybelt.");
-        Register("/xlcheck", "Preview available plugin updates.");
-        Register("/xlupdate", "Install eligible updates except Utility Belt.");
-        Register("/resetin", "Show time until the standard daily and weekly resets.");
-        Register("/itemuses", "Search item uses by English name or item ID.");
-        Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
-        Register("/xlcommands", "List commands registered by a loaded plugin.");
-        Register("/xlrepo", "Show the installation repository of an installed plugin.");
-        Register("/xlfind", "Open settings for an installed plugin by name.");
-        Register("/xlpluginversion", "Show the installed version of a plugin by name.");
-        Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
-        Register("/fcsettings", "Open tweaks and manage leave permissions.");
-        Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
-        Register("/fcleave", "Leave your FC and automatically click Yes if allowed in /fcsettings.");
+        foreach (var command in descriptions.Keys) RefreshCommand(command);
         contextMenu.OnMenuOpened += OnItemMenu;
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
@@ -82,11 +67,25 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         framework.Update += Update;
     }
 
-    private void Register(string command, string help)
+    private static readonly Dictionary<string,string> descriptions = new()
     {
-        descriptions[command] = help;
-        RefreshCommand(command);
-    }
+        ["/utility"] = "Open Utility Belt tweaks.",
+        ["/utilitybelt"] = "Open Utility Belt tweaks.",
+        ["/extracommands"] = "Compatibility shortcut for /utilitybelt.",
+        ["/xlcheck"] = "Preview available plugin updates.",
+        ["/xlupdate"] = "Install eligible updates except Utility Belt.",
+        ["/resetin"] = "Show time until the standard daily and weekly resets.",
+        ["/itemuses"] = "Search item uses by English name or item ID.",
+        ["/xlwhich"] = "Identify the plugin that registered a command. Example: /xlwhich /li",
+        ["/xlcommands"] = "List commands registered by a loaded plugin.",
+        ["/xlrepo"] = "Show the installation repository of an installed plugin.",
+        ["/xlfind"] = "Open settings for an installed plugin by name.",
+        ["/xlpluginversion"] = "Show the installed version of a plugin by name.",
+        ["/fcaccept"] = "Accept the pending Free Company invitation, then run /li fc after joining.",
+        ["/fcsettings"] = "Open tweaks and manage leave permissions.",
+        ["/fcinvite"] = "First Last[@HomeWorld] - invite a player on your home world to your FC.",
+        ["/fcleave"] = "Leave your FC and automatically click Yes if allowed in /fcsettings.",
+    };
 
     private void RefreshCommand(string command)
     {
