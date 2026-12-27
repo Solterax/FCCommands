@@ -140,6 +140,17 @@ public sealed unsafe partial class Plugin
                 if (config.ShopTools && (config.Multiple || config.Until)) DrawSpecialOrders();
             }
         }
+        if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
+        {
+            count++;
+            Heading("Chat");
+            if (Row("input","Better Command Input",config.BetterCommandInput,SetCommandInput))
+            {
+                Wrapped("Correct capitalization and full-width characters in game and plugin commands. Arguments stay unchanged.");
+                Option("Remove leading spaces before commands",config.TrimCommandSpaces,v => config.TrimCommandSpaces = v);
+                Tooltip("A recognized command after spaces will run instead of being sent as chat.");
+            }
+        }
         Group("Game", "/itemuses","/resetin");
         Group("Free Company", "/fcinvite","/fcaccept","/fcleave");
         Group("Plugin lookup", "/xlwhich","/xlcommands","/xlfind","/xlpluginversion","/xlrepo");

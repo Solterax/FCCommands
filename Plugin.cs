@@ -43,7 +43,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly List<string> registered = new();
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
-        IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu)
+        IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu,
+        IGameInteropProvider interop)
     {
         this.pi = pi;
         this.commands = commands;
@@ -54,6 +55,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.framework = framework;
         this.contextMenu = contextMenu;
         this.data = data;
+        this.interop = interop;
         config = Config.ForInstall(pi.GetPluginConfig() as Config, descriptions.Keys);
         config.Characters ??= new();
         appearance = new(config, () => pi.SavePluginConfig(config));
@@ -65,6 +67,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.Draw += Draw;
         framework.Update += Update;
+        if (config.BetterCommandInput) SetCommandInput(true);
     }
 
     private static readonly Dictionary<string,string> descriptions = new()
@@ -605,6 +608,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        inputHook?.Dispose();
         if (quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
         contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();

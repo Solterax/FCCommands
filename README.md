@@ -8,6 +8,12 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
+## Better Command Input
+
+Open `/utility` and select **Tweaks > Game > Better Command Input**. This optional tweak recognizes game commands, short aliases and registered Dalamud commands. For example, `／ＵＴＩＬＩＴＹ` opens settings and `/FcInvite First Last` becomes `/fcinvite First Last` when that command is enabled. Arguments, including item links, are preserved. Unknown commands and ambiguous case matches pass through unchanged.
+
+**Remove leading spaces before commands** is off by default. Enabling it makes recognized commands after ordinary or full-width spaces execute as commands. All existing command permissions still apply.
+
 ## NPC shops
 
 In `/utilitybelt` go to **NPC shops**, enable **Bulk Buy and Buy Until** and leave **Bulk Buy** checked. Enter up to 999 directly in an eligible gil shop's quantity box. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
