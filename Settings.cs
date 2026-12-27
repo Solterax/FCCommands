@@ -29,7 +29,8 @@ public sealed unsafe partial class Plugin
     private readonly AppearanceEditor appearance;
     private Theme Palette => config.PreviewPalette ?? config.SavedPalette;
     private bool focusSettings;
-    private int requestedTab = -1;
+    private string? requestedCategory;
+    private bool showAppearance;
     private bool? settingsCollapse, guideCollapse;
     private long copied;
     private static float Unit => ImGui.GetFontSize();
@@ -47,13 +48,18 @@ public sealed unsafe partial class Plugin
             next = !ImGui.IsWindowCollapsed();
     }
 
-    private bool Tool(FontAwesomeIcon icon, string label, int target)
+    private bool Tool(FontAwesomeIcon icon, string label, bool performance = false)
     {
         bool hit;
         using (ImRaii.PushFont(UiBuilder.IconFont))
             hit = CommandStyle.Button(Palette, icon.ToIconString());
         Tooltip(label);
-        if (hit) { Open(); requestedTab = target; }
+        if (hit)
+        {
+            Open();
+            requestedCategory = "Settings";
+            if (performance) showAppearance = false;
+        }
         return hit;
     }
 
@@ -81,15 +87,7 @@ public sealed unsafe partial class Plugin
         try
         {
             TitleCollapse(ref settingsCollapse);
-            if (!visible || !ImGui.BeginTabBar("##extraTabs")) return;
-            try
-            {
-                Tab("Tweaks",0,DrawTweaks);
-                Tab("Activity",1,DrawActivity);
-                Tab("Appearance",2,appearance.Draw);
-                requestedTab = -1;
-            }
-            finally { ImGui.EndTabBar(); }
+            if (visible) DrawTweaks();
         }
         finally
         {
@@ -98,11 +96,14 @@ public sealed unsafe partial class Plugin
         }
     }
 
-    private void Tab(string name, int index, Action body)
+    private void DrawSettings()
     {
-        if (!ImGui.BeginTabItem(name, requestedTab == index ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) return;
-        try { body(); }
-        finally { ImGui.EndTabItem(); }
+        if (ImGui.RadioButton("Performance", !showAppearance)) showAppearance = false;
+        ImGui.SameLine();
+        if (ImGui.RadioButton("Appearance", showAppearance)) showAppearance = true;
+        ImGui.Separator();
+        if (showAppearance) appearance.Draw();
+        else DrawPerformance();
     }
 
     private void Heading(string label)
@@ -119,7 +120,7 @@ public sealed unsafe partial class Plugin
         Wrapped(value);
     }
 
-    private void DrawActivity()
+    private void DrawPerformance()
     {
         if (activity.Error != null) Wrapped("Local statistics error: " + activity.Error);
         if (!ImGui.BeginTabBar("##period")) return;

@@ -39,7 +39,6 @@ public sealed partial class Config
 public sealed unsafe partial class Plugin
 {
     private string detail = "shop", tweakFilter = "";
-    private bool scrollLeave;
 
     private bool Enabled(string name) => Config.IsSettings(name) || !config.Disabled.Contains(name);
 
@@ -75,19 +74,21 @@ public sealed unsafe partial class Plugin
     private void DrawTweaks()
     {
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##findTweak","Search commands and tweaks",ref tweakFilter,80);
-        if (tweakFilter.Trim().Length != 0) { TweakList("Search"); return; }
+        if (ImGui.InputTextWithHint("##findTweak","Search commands and tweaks",ref tweakFilter,80))
+            requestedCategory = "All";
         if (!ImGui.BeginTabBar("categories", ImGuiTabBarFlags.FittingPolicyScroll)) return;
         try
         {
             foreach (var category in Categories)
             {
-                bool select = scrollLeave && category == "Free Company";
-                if (!ImGui.BeginTabItem(category, select ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) continue;
+                var flags = category == "Settings" ? ImGuiTabItemFlags.Trailing : ImGuiTabItemFlags.None;
+                if (requestedCategory == category) flags |= ImGuiTabItemFlags.SetSelected;
+                if (!ImGui.BeginTabItem(category, flags)) continue;
                 try
                 {
-                    if (select) scrollLeave = false;
-                    TweakList(category);
+                    if (requestedCategory == category) requestedCategory = null;
+                    if (category == "Settings") DrawSettings();
+                    else TweakList(category);
                 }
                 finally { ImGui.EndTabItem(); }
             }
@@ -95,7 +96,7 @@ public sealed unsafe partial class Plugin
         finally { ImGui.EndTabBar(); }
     }
 
-    private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Free Company", "Plugin lookup", "Plugin updates"];
+    private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Free Company", "Plugin lookup", "Plugin updates", "Settings"];
     private void TweakList(string category)
     {
         ImGui.BeginChild("rows" + category, System.Numerics.Vector2.Zero);
@@ -143,13 +144,10 @@ public sealed unsafe partial class Plugin
     private void TweakRows(string category)
     {
         var count = 0;
-        bool Match(string title, string text, bool enabled) => category switch
-        {
-            "Search" => (title+" "+text).Contains(tweakFilter.Trim(),StringComparison.OrdinalIgnoreCase),
-            "All" => true,
-            "Enabled" => enabled,
-            _ => category == title
-        };
+        var query = tweakFilter.Trim();
+        bool Match(string title, string text, bool enabled) =>
+            (category == "All" || category == title || (category == "Enabled" && enabled)) &&
+            (query.Length == 0 || (title+" "+text).Contains(query,StringComparison.OrdinalIgnoreCase));
         if (Match("NPC shops","Bulk Buy Buy Multiple Buy Until",config.ShopTools))
         {
             count++;

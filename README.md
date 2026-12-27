@@ -10,11 +10,11 @@ Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks 
 
 ## Copy Item Name
 
-Enable **Copy Item Name** under **Tweaks > Game** in `/utility`. Right-click an inventory item and choose **Copy Item Name** to copy plain text in the client language. This also works in supported chat, crafting, gathering, shop and market menus when the item can be identified. **Confirm copies in chat** is optional. Item Uses can stay disabled.
+Enable **Copy Item Name** under **Game** in `/utility`. Right-click an inventory item and choose **Copy Item Name** to copy plain text in the client language. This also works in supported chat, crafting, gathering, shop and market menus when the item can be identified. **Confirm copies in chat** is optional. Item Uses can stay disabled.
 
 ## Better Command Input
 
-Open `/utility` and select **Tweaks > Game > Better Command Input**. This optional tweak recognizes game commands, short aliases and registered Dalamud commands. For example, `／ＵＴＩＬＩＴＹ` opens settings and `/FcInvite First Last` becomes `/fcinvite First Last` when that command is enabled. Arguments, including item links, are preserved. Unknown commands and ambiguous case matches pass through unchanged.
+Open `/utility` and select **Game > Better Command Input**. This optional tweak recognizes game commands, short aliases and registered Dalamud commands. For example, `／ＵＴＩＬＩＴＹ` opens settings and `/FcInvite First Last` becomes `/fcinvite First Last` when that command is enabled. Arguments, including item links, are preserved. Unknown commands and ambiguous case matches pass through unchanged.
 
 **Remove leading spaces before commands** is off by default. Enabling it makes recognized commands after ordinary or full-width spaces execute as commands. All existing command permissions still apply.
 
@@ -30,7 +30,7 @@ For a target total or an order larger than one stack, open **Buy Until and large
 
 - `/resetin` prints countdowns and local times for the standard daily reset at 15:00 UTC and Tuesday weekly reset at 08:00 UTC. Individual activities may have other timers. See [reset schedules](https://ffxiv.consolegameswiki.com/wiki/Reset).
 - `/itemuses Iron Ingot` shows recipes, company workshop totals, special-shop exchanges and supported direct uses. Item IDs also work. Right-click an inventory item and choose **Item Uses** to look up its base item directly. Choose **Map** beside an exchange to flag the trader on the in-game map. Expand **other traders** for alternative locations. Filter by NPC, zone, result or category, or tick **Maps only** to hide entries without a known location. The shop data can include limited or historical offers. Check availability and additional requirements in game.
-- Open "/fcsettings" for **Appearance** and **Activity**. Preview, save or share themes and review session and all-time searches, item views and map opens. Totals are stored locally across characters. Ctrl-click to reset the session while keeping all-time totals.
+- Open `/utility` and select **Settings** for **Performance** and **Appearance**. Preview, save or share themes and review session and all-time searches, item views and map opens. Totals are stored locally across characters. Ctrl-click to reset the session while keeping all-time totals.
 
 The first lookup builds an in-memory index from local English game data on a background thread. No lookup is sent to a website. Partial names work.
 

@@ -260,9 +260,9 @@ public sealed unsafe partial class Plugin
                 guide = guideTask.Result;
                 FindMatches();
             }
-            Tool(Dalamud.Interface.FontAwesomeIcon.Cog,"Utility Belt settings",0);
+            Tool(Dalamud.Interface.FontAwesomeIcon.Cog,"Utility Belt settings");
             ImGui.SameLine();
-            Tool(Dalamud.Interface.FontAwesomeIcon.History,"Activity history and performance",1);
+            Tool(Dalamud.Interface.FontAwesomeIcon.History,"Performance", performance: true);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(-Unit * 5.5f);
             var enter = ImGui.InputText("##search", ref query, 150, ImGuiInputTextFlags.EnterReturnsTrue);

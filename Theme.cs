@@ -18,7 +18,7 @@ internal sealed class Theme
     internal static readonly string[] Names = ["Dalamud blue", "Iris", "Ember", "Sea glass"];
     internal static readonly string[] Labels = [
         "Title bar", "Background", "Dividers", "Buttons", "Button hover", "Button text", "Headings",
-        "Main text", "Secondary text", "Activity status", "Trader link", "Unavailable", "Success",
+        "Main text", "Secondary text", "Performance status", "Trader link", "Unavailable", "Success",
         "Empty track", "Start (0%)", "Halfway (50%)", "Nearly there (90%)", "Full (100%)"
     ];
     private static readonly int[] Defaults = [

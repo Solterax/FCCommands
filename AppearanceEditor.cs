@@ -17,7 +17,7 @@ internal sealed class AppearanceEditor(Config config, Action save)
     private static readonly int[] Boundaries = [0, (int)Tone.Text, (int)Tone.Track, Theme.Labels.Length];
     private int group;
     private int previewProgress = 50;
-    private static readonly string[] Samples = ["Item uses", "Activity", "Plugin lookup"];
+    private static readonly string[] Samples = ["Item uses", "Performance", "Plugin lookup"];
     private int sample;
 
     internal void Cancel() { draft = null; config.PreviewPalette = null; }

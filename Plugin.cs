@@ -103,8 +103,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Open()
     {
         leaveCandidate = 0;
-        scrollLeave = false;
-        requestedTab = 0;
+        requestedCategory = "All";
         open = true;
         focusSettings = true;
     }
@@ -173,7 +172,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
-        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; scrollLeave = true; return; }
+        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; requestedCategory = "Free Company"; return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
         if (command == "/fcaccept") { Accept(args, id); return; }
