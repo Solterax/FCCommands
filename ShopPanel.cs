@@ -8,7 +8,7 @@ public sealed unsafe partial class Plugin
     private bool specialOrdersVisible;
     private void DrawSpecialOrders()
     {
-        if (order == null && !ImGui.CollapsingHeader("Buy Until and larger orders")) return;
+        if (order == null && !ImGui.CollapsingHeader("Larger orders")) return;
         specialOrdersVisible = true;
         if (!shopVisible && order == null)
         {
@@ -42,11 +42,6 @@ public sealed unsafe partial class Plugin
             if (CommandStyle.Button(Palette,"Back")) review = null;
             return;
         }
-        if (!config.Multiple) until = true;
-        if (!config.Until) until = false;
-        if (config.Multiple && ImGui.RadioButton("Buy Multiple",!until)) until = false;
-        if (config.Multiple && config.Until) ImGui.SameLine();
-        if (config.Until && ImGui.RadioButton("Buy Until",until)) until = true;
         ImGui.SetNextItemWidth(-1);
         if (ImGui.BeginCombo("##item",choice?.Name ?? "Choose a shop item"))
         {
@@ -68,16 +63,16 @@ public sealed unsafe partial class Plugin
         }
         if (choice is not { } item || ReadStock(item) is not { } stock) return;
         Wrapped($"In bags: {stock.Held:N0} · Room: {stock.Room:N0}");
-        Tooltip("Buy Until counts normal and high quality in the four main bags.");
+        Tooltip("Includes normal and high quality items in the four main bags.");
         Wrapped($"{item.Price:N0} {item.Payment} each · Balance: {stock.Money:N0}");
         ImGui.SetNextItemWidth(Unit*9);
-        ImGui.InputInt(until ? "Target total" : "Quantity to buy",ref requested);
-        var error = Purchase.Check(requested,until,stock,item.Price,out int amount);
+        ImGui.InputInt("Quantity to buy",ref requested);
+        var error = Purchase.Check(requested,stock,item.Price);
         if (error == null)
         {
-            Wrapped($"Buy {amount:N0} for {(long)amount*item.Price:N0} {item.Payment}");
+            Wrapped($"Buy {requested:N0} for {(long)requested*item.Price:N0} {item.Payment}");
             if (CommandStyle.Button(Palette,"Review purchase"))
-                review = new(item,stock,amount,until,Math.Clamp(config.BatchSize,1,99));
+                review = new(item,stock,requested,Math.Clamp(config.BatchSize,1,99));
         }
         else Wrapped(error);
         if (shopMessage.Length > 0) Wrapped(shopMessage);

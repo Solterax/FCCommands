@@ -11,14 +11,13 @@ public static class PurchaseTests
             Purchase.NativeLimit(20,999,false) != 20 || Purchase.NativeLimit(99,999,true) != 99 ||
             Purchase.NativeLimit(999,999,false) != 999) throw new Exception("Native quantity");
         Stock stock = new(40,1000,10000);
-        if (Purchase.Check(100,true,stock,10,out int top) != null || top != 60 ||
-            Purchase.Check(100,false,stock,10,out int flat) != null || flat != 100 ||
-            Purchase.Check(40,true,stock,10,out _) == null ||
-            Purchase.Check(0,false,stock,10,out _) == null ||
-            Purchase.Check(1001,false,stock,1,out _) == null ||
-            Purchase.Check(999,false,stock,int.MaxValue,out _) == null) throw new Exception("Quantity");
+        if (Purchase.Check(100,stock,10) != null ||
+            Purchase.Check(40,stock,10) != null ||
+            Purchase.Check(0,stock,10) == null ||
+            Purchase.Check(1001,stock,1) == null ||
+            Purchase.Check(999,stock,int.MaxValue) == null) throw new Exception("Quantity");
         Offer item = new(1,2,3,4,5,1,10,999,"Bait","gil");
-        Purchase p = new(item,stock,999,false,99) { Pending=0, Confirmed=false, Next=0, Deadline=0 };
+        Purchase p = new(item,stock,999,99) { Pending=0, Confirmed=false, Next=0, Deadline=0 };
         if (p.Batch != 99 || p.Cost != 9990 || !p.Matches(new(139,901,9010),99) ||
             p.Matches(new(139,901,10000),99) || p.Matches(new(40,1000,9010),99)) throw new Exception("Payment");
         p.Done = 990;
@@ -52,6 +51,18 @@ if ($Sqpack) {
             $box.W -ne 70 -or $box.X -ne 277 -or ($renderer.Nodes | Where-Object NodeId -eq 3).W -ne 250) {
             throw 'Unexpected gil shop quantity layout'
         }
+        $text = $numeric.Nodes | Where-Object NodeId -eq 5
+        $plus = $numeric.Nodes | Where-Object NodeId -eq 7
+        $minus = $numeric.Nodes | Where-Object NodeId -eq 6
+        $hit = $numeric.Nodes | Where-Object NodeId -eq 9
+        $source = Get-Content (Join-Path $PSScriptRoot NativeShop.cs) -Raw
+        $extra = [int]([regex]::Match($source,'const int Extra = ([0-9]+)').Groups[1].Value)
+        $delta = $box.W - ($numeric.Nodes | Where-Object NodeId -eq 1).W
+        if ($text.NodeType -ne 3 -or $hit.NodeType -ne 8 -or $text.W + $delta + $extra -lt 36 -or
+            $text.X + $text.W -gt $plus.X -or $plus.X -ge $minus.X -or $box.X - $extra -le 27) {
+            throw 'Unexpected three-digit input layout'
+        }
+        "Three-digit text area: $($text.W+$delta+$extra) layout units"
         $item = $game.Excel.GetSheet[Lumina.Excel.Sheets.Item]([Lumina.Data.Language]::English).GetRow(4751)
         if ($item.Name.ExtractText() -ne 'Mineral Water' -or $item.StackSize -ne 999 -or $item.IsUnique -or
             $item.IsCollectable -or $item.PriceMid * 999 -ne 3996) { throw 'Mineral Water data changed' }

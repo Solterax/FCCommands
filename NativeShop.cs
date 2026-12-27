@@ -9,11 +9,60 @@ public sealed unsafe partial class Plugin
     // Shop.uld: list 16 uses renderer 1016, whose fourth node is numeric input 1007.
     // The buyback list (17) and sell prompts are separate controls.
     private readonly Dictionary<nint, QuantityEdit> quantityEdits = [];
-    private const int ExtraQuantityWidth = 22;
-    private const ushort QuantityWidth = 70 + ExtraQuantityWidth;
-    private const int QuantityX = 277 - ExtraQuantityWidth;
-    private const ushort ItemNameWidth = 250 - ExtraQuantityWidth;
-    private readonly record struct QuantityEdit(int Digits, int Max, bool Widened);
+    private readonly record struct QuantityEdit(int Digits, int Max, QuantityLayout? Layout);
+
+    // Keep the right edge anchored. Resizing the outer component alone can
+    // leave its text, background and mouse target at their two-digit widths.
+    private sealed class QuantityLayout
+    {
+        private const int Extra = 32;
+        private readonly float left;
+        private readonly ushort width, nameWidth;
+        private readonly List<(uint Id, ushort Width, float X)> parts = [];
+
+        internal QuantityLayout(AtkResNode* field, AtkResNode* label, AtkComponentNumericInput* input)
+        {
+            left = field->X;
+            width = field->Width;
+            nameWidth = label == null ? (ushort)0 : label->Width;
+            for (uint id = 4; id <= 9; id++)
+            {
+                var node = input->GetNodeById(id);
+                if (node == null || node == field) continue;
+                parts.Add((id,node->Width,node->X));
+            }
+        }
+
+        internal void Apply(AtkResNode* field, AtkResNode* label, AtkComponentNumericInput* input, bool expanded)
+        {
+            int extra = expanded ? Extra : 0;
+            if (label != null && nameWidth > 0)
+                Width(label,expanded ? Math.Min(nameWidth,Math.Max(1,(int)(left-extra-label->X))) : nameWidth);
+            Move(field,left-extra);
+            Width(field,width+extra);
+            foreach (var part in parts)
+            {
+                var node = input->GetNodeById(part.Id);
+                if (node == null || node == field) continue;
+                if (part.Id is 6 or 7)
+                {
+                    Width(node,part.Width);
+                    Move(node,part.X+extra);
+                }
+                else Width(node,part.Width+extra);
+            }
+
+            static void Width(AtkResNode* node, int value)
+            {
+                if (node->Width != value) node->SetWidth((ushort)value);
+            }
+            static void Move(AtkResNode* node, float x)
+            {
+                if (node->X != x) node->SetXFloat(x);
+            }
+        }
+    }
+
     private nint editedShop;
     private Purchase? observed;
 
@@ -61,18 +110,13 @@ public sealed unsafe partial class Plugin
             var label = renderer->GetNodeById(3);
             if (limit > nativeMax)
             {
-                if (!patched)
+                if (!patched) edit = new(input->Digits,limit,null);
+                if (edit.Layout == null && field->Width is >= 60 and <= 85 && field->X > 200)
                 {
-                    // Give the third digit space on the left, keeping +/- and price aligned.
-                    bool widen = label != null && label->Width == 250 && field->Width == 70 && field->X == 277;
-                    edit = new(input->Digits,limit,widen);
-                    if (widen)
-                    {
-                        label->SetWidth(ItemNameWidth);
-                        field->SetXFloat(QuantityX);
-                        field->SetWidth(QuantityWidth);
-                    }
+                    edit = edit with { Layout = new QuantityLayout(field,label,input) };
+                    quantityEdits[key] = edit;
                 }
+                edit.Layout?.Apply(field,label,input,true);
                 if (!patched || edit.Max != limit) quantityEdits[key] = edit with { Max = limit };
                 if (input->Data.Max != limit) input->Data.Max = limit;
                 if (input->Digits < 3) input->Digits = 3;
@@ -83,12 +127,7 @@ public sealed unsafe partial class Plugin
                 if (input->Data.Max == edit.Max) input->Data.Max = 99;
                 if (input->Digits == 3) input->Digits = edit.Digits;
                 if (input->Value > input->Data.Max) input->SetValue(input->Data.Max);
-                if (edit.Widened && field->Width == QuantityWidth && field->X == QuantityX)
-                {
-                    field->SetWidth(70);
-                    field->SetXFloat(277);
-                    if (label != null && label->Width == ItemNameWidth) label->SetWidth(250);
-                }
+                edit.Layout?.Apply(field,label,input,false);
             }
         }
         if (rows > 0 && order == null) ObserveNativePurchase(addon,rows);
@@ -121,7 +160,7 @@ public sealed unsafe partial class Plugin
             if (index < 0 || index >= shop->ItemsCount || index >= shop->Items.Length ||
                 shop->Items[index].ItemId != shop->TransactionItemId) continue;
             if (ReadOffer(addon,false,i) is { } offer && ReadStock(offer) is { } before)
-                observed = new(offer,before,shop->TransactionItemCount,false,999) { Deadline = now + 30000 };
+                observed = new(offer,before,shop->TransactionItemCount,999) { Deadline = now + 30000 };
             return;
         }
     }

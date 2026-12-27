@@ -12,7 +12,7 @@ public sealed unsafe partial class Plugin
     private readonly List<Offer> offers = [];
     private Purchase? order, review;
     private Offer? choice;
-    private bool shopVisible, until, dismissed;
+    private bool shopVisible, dismissed;
     private int requested = 1;
     private long scanAt;
     private nint shopAddress;
@@ -140,7 +140,7 @@ public sealed unsafe partial class Plugin
         bool exchange = addon != null;
         if (!exchange) addon = Visible("Shop");
         var gil = exchange ? null : addon;
-        if (!config.ShopTools || !(config.Multiple || config.Until) || player.ContentId == 0 || objects.LocalPlayer == null)
+        if (!config.ShopTools || player.ContentId == 0 || objects.LocalPlayer == null)
             addon = null;
         if (shopAddress != (nint)addon)
         {
@@ -151,12 +151,11 @@ public sealed unsafe partial class Plugin
             shopMessage = shopFilter = "";
             choice = null;
             requested = 1;
-            until = config.Until && (config.PreferUntil || !config.Multiple);
         }
-        if (!dismissed && (quantityEdits.Count > 0 || (gil != null && config.ShopTools && config.Multiple)))
+        if (!dismissed && (quantityEdits.Count > 0 || (gil != null && config.ShopTools)))
         {
             var timer = WorkSample.Start();
-            NativeQuantities(gil,addon != null && config.Multiple);
+            NativeQuantities(gil,addon != null);
             activity.Record("Shop row updates",timer,quantityEdits.Count > 0);
         }
         if (gil == null && editedShop != 0) NativeQuantities(null,false);
@@ -166,11 +165,9 @@ public sealed unsafe partial class Plugin
             if (order != null || review != null) StopShopping("Special orders closed.");
             return;
         }
-        if (review is { } preview && !(preview.Until ? config.Until : config.Multiple)) review = null;
         long now = Environment.TickCount64;
         if (order is { } active)
         {
-            if (!(active.Until ? config.Until : config.Multiple)) { StopShopping("Mode disabled."); return; }
             if (now < active.Next) return;
             var sample = WorkSample.Start();
             try { Advance(addon,exchange,active,now); }

@@ -1,6 +1,10 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Hooking;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.UI.Arrays;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 using Lumina.Excel.Sheets;
 
@@ -12,6 +16,40 @@ public sealed unsafe partial class Plugin
     private string friendQuery = "";
     private string[] friendTerms = [];
     private bool filteringFriends;
+    private readonly IAddonLifecycle addonLifecycle;
+    private readonly ExtraRules.FriendRow[] filteredRows = new ExtraRules.FriendRow[400];
+    private readonly ExtraRules.FriendRow[] currentRows = new ExtraRules.FriendRow[400];
+    private int filteredCount = -1, displayedCount;
+    private InfoProxyCommonList.DisplayGroup filteredGroup;
+    private long nextFriendCheck;
+
+    private static int ReadFriendRows(InfoProxyCommonList* list, ExtraRules.FriendRow[] rows)
+    {
+        int count = (int)Math.Min(list->GetEntryCount(),(uint)rows.Length);
+        for (int i = 0; i < count; i++)
+        {
+            var entry = list->GetEntry((uint)i);
+            rows[i] = entry == null ? default : new(entry->ContentId,entry->HomeWorld,(int)entry->Group);
+        }
+        return count;
+    }
+
+    private void RefreshFriendFilter(AddonEvent evt, AddonArgs args) => CheckFriendOrder();
+
+    // Online-first sorting can rearrange the native records after ApplyFilters
+    // has put the matches at the front. Check both sides of the UI refresh.
+    private void CheckFriendOrder()
+    {
+        if (!config.FriendSearch || filteringFriends || friendTerms.Length == 0 || objects.LocalPlayer == null) return;
+        var list = (InfoProxyCommonList*)InfoProxyFriendList.Instance();
+        if (list == null) return;
+        int count = ReadFriendRows(list,currentRows);
+        var numbers = FriendListNumberArray.Instance();
+        if (filteredCount != count || filteredGroup != list->FilterGroup ||
+            (numbers != null && numbers->FriendCountInGroup != displayedCount) ||
+            ExtraRules.FriendRowsChanged(filteredRows.AsSpan(0,count),currentRows.AsSpan(0,count)))
+            list->ApplyFilters();
+    }
 
     private void SetFriendSearch(bool on)
     {
@@ -57,6 +95,12 @@ public sealed unsafe partial class Plugin
         {
             ClearFriendFilter();
             return;
+        }
+        // Some sorters update outside of the addon's refresh callbacks.
+        if (friendTerms.Length != 0 && Environment.TickCount64 >= nextFriendCheck)
+        {
+            nextFriendCheck = Environment.TickCount64 + 200;
+            CheckFriendOrder();
         }
         var view = ImGui.GetMainViewport();
         var width = Math.Min(23 * Unit, view.WorkSize.X);
@@ -122,15 +166,28 @@ public sealed unsafe partial class Plugin
             catch { Restore(); }
             original(list);
         }
-        finally { Restore(); filteringFriends = false; }
+        finally
+        {
+            try
+            {
+                Restore();
+                filteredGroup = group;
+                filteredCount = ReadFriendRows(list,filteredRows);
+                var numbers = FriendListNumberArray.Instance();
+                displayedCount = numbers == null ? 0 : numbers->FriendCountInGroup;
+            }
+            finally { filteringFriends = false; }
+        }
 
         void Restore()
         {
             list->FilterGroup = group;
-            foreach (var (id, flags) in saved)
+            var count = Math.Min(400u,list->GetEntryCount());
+            for (uint i = 0; i < count; i++)
             {
-                var entry = list->GetEntryByContentId(id);
-                if (entry != null) entry->ExtraFlags = flags;
+                var entry = list->GetEntry(i);
+                if (entry != null && saved.TryGetValue(entry->ContentId,out var flags))
+                    entry->ExtraFlags = (entry->ExtraFlags & 0xFF00FFFFu) | (flags & 0x00FF0000u);
             }
         }
     }

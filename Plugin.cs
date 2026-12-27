@@ -44,7 +44,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
         IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu,
-        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IKeyState keyState)
+        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IKeyState keyState, IAddonLifecycle addonLifecycle)
     {
         this.pi = pi;
         this.commands = commands;
@@ -60,6 +60,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.conditions = conditions;
         this.scanner = scanner;
         this.keyState = keyState;
+        this.addonLifecycle = addonLifecycle;
         config = Config.ForInstall(pi.GetPluginConfig() as Config, descriptions.Keys);
         config.Characters ??= new();
         appearance = new(config, () => pi.SavePluginConfig(config));
@@ -72,6 +73,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.Draw += Draw;
         framework.Update += Update;
         if (config.BetterCommandInput) SetCommandInput(true);
+        addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PreRequestedUpdate,"FriendList",RefreshFriendFilter);
+        addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PostRequestedUpdate,"FriendList",RefreshFriendFilter);
         if (config.FriendSearch) SetFriendSearch(true);
         SyncSceneHooks();
     }
@@ -615,6 +618,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     public void Dispose()
     {
         DisposeSceneHooks();
+        addonLifecycle.UnregisterListener(RefreshFriendFilter);
         ClearFriendFilter();
         friendHook?.Dispose();
         inputHook?.Dispose();

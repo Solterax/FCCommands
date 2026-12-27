@@ -10,7 +10,7 @@ Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks 
 
 ## Social and game tweaks
 
-- **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. Clear the field or close the list to reset the filter.
+- **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. The filter follows list refreshes and online-first sorting. Clear the field or close the list to reset it.
 - **Game > Highlight Quest Objectives** shows nearby active quest markers. Choose a range, names, distance and tracked-only filtering. Area markers identify search areas. Quests without local map data may have no marker.
 - **Game > Very Easy Solo Quest Battles** selects Very Easy once when the game presents all three options. Choose a different difficulty if desired and press Proceed yourself.
 - **NPC shops > Skip Job and Level Mismatch Warnings** accepts temporary equipment warnings. This can spend currency. Hold Shift when opening the prompt to review it. Permanent restrictions remain visible.
@@ -29,11 +29,11 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 ## NPC shops
 
-In `/utilitybelt` go to **NPC shops**, enable **Bulk Buy and Buy Until** and leave **Bulk Buy** checked. Enter up to 999 directly in an eligible gil shop's quantity box. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
+In `/utilitybelt` go to **NPC shops**, enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
 
 The tweak expands a standard 99 limit up to the item stack size or 999, whichever is smaller. It leaves lower limits, unique items, buyback, selling, special exchange windows and the Market Board alone. Disabling it restores the original quantity controls.
 
-For a target total or an order larger than one stack, open **Buy Until and larger orders** inside the same settings group with the shop open. Buy Until counts normal and high-quality copies in the four main bags. With 40 already held, a target of 100 orders 60. These optional orders use automatic batches of 1 to 99 after review and approval. Supported single-payment item exchanges are also available here. Closing settings stops further batches. A submitted batch may still complete.
+For an order larger than one stack, open **Larger orders** inside Bulk Buy with the shop open. Enter the number to buy, regardless of how many you already have. These optional orders use automatic batches of 1 to 99 after review and approval. Supported single-payment item exchanges are also available here. Closing settings stops further batches. A submitted batch may still complete.
 
 ## Game lookups
 

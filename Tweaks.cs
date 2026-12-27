@@ -8,13 +8,15 @@ public sealed partial class Config
         name is "/fcsettings" or "/utility" or "/utilitybelt" or "/extracommands";
 
     // Keep an existing empty Disabled set intact. It means every command was enabled.
-    internal static Config ForInstall(Config? saved, IEnumerable<string> commands) => saved ?? new Config
+    internal static Config ForInstall(Config? saved, IEnumerable<string> commands)
     {
-        Disabled = commands.Where(name => !IsSettings(name)).ToHashSet(),
-        ShopTools = false,
-        Multiple = false,
-        Until = false,
-    };
+        if (saved == null)
+            return new Config { Disabled = commands.Where(name => !IsSettings(name)).ToHashSet() };
+        // Older versions had a separate switch for fixed quantities.
+        saved.ShopTools &= saved.Multiple;
+        saved.Multiple = true;
+        return saved;
+    }
 
     public HashSet<string> Disabled { get; set; } = [];
     public HashSet<string> Hidden { get; set; } = [];
@@ -31,8 +33,6 @@ public sealed partial class Config
     public bool MainFallback { get; set; } = true;
     public bool ShopTools { get; set; }
     public bool Multiple { get; set; } = true;
-    public bool Until { get; set; } = true;
-    public bool PreferUntil { get; set; }
     public int BatchSize { get; set; } = 99;
 }
 
@@ -114,7 +114,7 @@ public sealed unsafe partial class Plugin
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
         "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
         "copy" => "Copy the plain item name from its right-click menu.",
-        "shop" => "Buy up to 999 in gil shops or top up to a target quantity.",
+        "shop" => "Enter up to 999 in eligible gil shops or review larger orders in batches.",
         "input" => "Fix command capitalization and full-width characters.",
         "/itemuses" => "Find recipes, exchanges and traders for an item.",
         "/resetin" => "Show time until daily and weekly resets.",
@@ -155,18 +155,14 @@ public sealed unsafe partial class Plugin
         bool Match(string title, string text, bool enabled) =>
             (category == "All" || category == title || (category == "Enabled" && enabled)) &&
             (query.Length == 0 || (title+" "+text).Contains(query,StringComparison.OrdinalIgnoreCase));
-        if (Match("NPC shops","Bulk Buy Buy Multiple Buy Until",config.ShopTools))
+        if (Match("NPC shops","Bulk Buy Buy Multiple Larger orders",config.ShopTools))
         {
             count++;
             Heading("NPC shops");
-            if (Row("shop","Bulk Buy and Buy Until",config.ShopTools,v => config.ShopTools = v))
+            if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
             {
-                Option("Bulk Buy · up to 999 in the shop quantity box",config.Multiple,v => config.Multiple = v);
-                Wrapped("Enter the amount in the normal gil shop row and confirm in game. The stack limit still applies.");
-                Option("Buy Until · reach a total in your bags",config.Until,v => config.Until = v);
-                if (config.Multiple && config.Until)
-                    Option("Start special orders in Buy Until mode",config.PreferUntil,v => config.PreferUntil = v);
-                if (config.ShopTools && (config.Multiple || config.Until)) DrawSpecialOrders();
+                Wrapped("Enter up to 999 in the normal shop row and confirm in game. The stack limit still applies.");
+                if (config.ShopTools) DrawSpecialOrders();
             }
         }
         Extra("NPC shops","mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v,

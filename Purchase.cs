@@ -7,7 +7,7 @@ internal readonly record struct Offer(ulong Owner, nint Window, uint Addon, int 
 
 internal readonly record struct Stock(int Held, int Room, long Money);
 
-internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, bool Until, int Limit)
+internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, int Limit)
 {
     internal int Done;
     internal int Pending;
@@ -39,12 +39,9 @@ internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, bool Unt
             text.EndsWith($"を、{amount}\uE049で購入します。\nよろしいですか？",StringComparison.Ordinal);
     }
 
-    internal static string? Check(int requested, bool until, Stock stock, int price, out int quantity)
+    internal static string? Check(int quantity, Stock stock, int price)
     {
-        quantity = 0;
-        if (requested <= 0 || price <= 0) return "Enter a positive quantity.";
-        if (until && requested <= stock.Held) return "You already have enough.";
-        quantity = until ? requested - stock.Held : requested;
+        if (quantity <= 0 || price <= 0) return "Enter a positive quantity.";
         if (quantity > stock.Room) return "Not enough inventory space for the full order.";
         if ((long)quantity * price > stock.Money) return "Not enough currency for the full order.";
         return null;

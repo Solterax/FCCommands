@@ -2,6 +2,10 @@ namespace FCCommands;
 
 internal static class ExtraRules
 {
+    internal readonly record struct FriendRow(ulong Id, ushort World, int Group);
+    internal static bool FriendRowsChanged(ReadOnlySpan<FriendRow> previous, ReadOnlySpan<FriendRow> current) =>
+        !previous.SequenceEqual(current);
+
     internal static bool MatchesFriend(string[] terms,string name,string world) =>
         terms.All(t => name.Contains(t,StringComparison.OrdinalIgnoreCase) || world.Contains(t,StringComparison.OrdinalIgnoreCase));
 

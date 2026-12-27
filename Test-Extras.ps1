@@ -9,6 +9,12 @@ public static class ExtraTests
         Assert(ExtraRules.MatchesFriend(["ean","omega"],"Jean Doe","Omega"),"combined search");
         Assert(ExtraRules.MatchesFriend(["OME"],"Jean Doe","Omega"),"world search");
         Assert(!ExtraRules.MatchesFriend(["Jean","Alpha"],"Jean Doe","Omega"),"wrong world");
+        ExtraRules.FriendRow a = new(101,2,1), b = new(202,3,2);
+        Assert(!ExtraRules.FriendRowsChanged([a,b],[a,b]),"stable friend list");
+        Assert(ExtraRules.FriendRowsChanged([a,b],[b,a]),"online-first reorder");
+        Assert(ExtraRules.FriendRowsChanged([a,b],[a]),"removed friend");
+        Assert(ExtraRules.FriendRowsChanged([a],[a with { Group=2 }]),"changed group");
+        Assert(ExtraRules.FriendRowsChanged([b],[b with { World=5 }]),"changed world");
         string[] labels = ["Normal","Easy","Very Easy "];
         Assert(ExtraRules.DifficultyOffered(["Normal","Easy","Very Easy"],labels),"offered");
         Assert(!ExtraRules.DifficultyOffered(["Normal"],labels),"first attempt");
