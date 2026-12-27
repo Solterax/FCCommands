@@ -28,7 +28,7 @@ public sealed unsafe partial class Plugin
     private string detail = "shop", tweakFilter = "";
     private bool scrollLeave;
 
-    private bool Enabled(string name) => name is "/fcsettings" or "/utilitybelt" or "/extracommands" || !config.Disabled.Contains(name);
+    private bool Enabled(string name) => name is "/fcsettings" or "/utility" or "/utilitybelt" or "/extracommands" || !config.Disabled.Contains(name);
 
     private void Save() => pi.SavePluginConfig(config);
     private void Option(string label, bool value, Action<bool> set)

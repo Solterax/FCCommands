@@ -6,7 +6,7 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 ## Tweaks
 
-Open `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. Existing commands default to enabled. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
+Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. Existing commands default to enabled. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
 ## NPC shops
 

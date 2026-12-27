@@ -59,6 +59,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         appearance = new(config, () => pi.SavePluginConfig(config));
         activity = new(pi.ConfigDirectory.FullName);
         updates = new(chat, framework, "FCCommands");
+        Register("/utility", "Open Utility Belt tweaks.");
         Register("/utilitybelt", "Open Utility Belt tweaks.");
         Register("/extracommands", "Compatibility shortcut for /utilitybelt.");
         Register("/xlcheck", "Preview available plugin updates.");
@@ -165,7 +166,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         if (!Enabled(command)) return;
         if (command is "/xlcheck" or "/xlupdate") { updates.Handle(command,args); return; }
-        if (command is "/utilitybelt" or "/extracommands") { Open(); return; }
+        if (command is "/utility" or "/utilitybelt" or "/extracommands") { Open(); return; }
         if (command == "/resetin") { ShowResets(args); return; }
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
