@@ -56,6 +56,7 @@ public sealed unsafe partial class Plugin
 
     private void UpdateShopping()
     {
+        UpdateTanks(config.ShopTools);
         if (!config.ShopTools && maximumHook == null && quantityEdits.Count == 0)
         {
             dismissed = false;

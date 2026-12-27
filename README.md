@@ -33,6 +33,8 @@ Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 direct
 
 The tweak expands a standard 99 limit up to the item stack size or 999, whichever is smaller. It leaves lower limits, unique items, buyback, selling, special exchange windows and the Market Board alone. Disabling it restores the original quantity controls.
 
+The same **Bulk Buy** option extends the FC workshop’s single-item **Credit Exchange** for Ceruleum Tanks. Enter up to 999, subject to the available FC credits. At 100 credits each, 999 tanks cost 99,900 FC credits. Check both numbers in the game’s confirmation. The plugin does not approve the transaction, split it into batches or retry it. Other FC shops keep their normal limits.
+
 ## Game lookups
 
 - `/resetin` prints countdowns and local times for the standard daily reset at 15:00 UTC and Tuesday weekly reset at 08:00 UTC. Individual activities may have other timers. See [reset schedules](https://ffxiv.consolegameswiki.com/wiki/Reset).

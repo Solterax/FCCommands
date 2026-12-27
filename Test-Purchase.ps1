@@ -27,6 +27,17 @@ public static class PurchaseTests
         if (Purchase.RefreshLimit(99,999,4751,123) != 99 || Purchase.RefreshLimit(99,999,0,0) != 99 ||
             Purchase.RefreshLimit(50,999,4751,4751) != 50 || Purchase.RefreshLimit(99,150,4751,4751) != 150 ||
             Purchase.RefreshLimit(99,1000,4751,4751) != 99) throw new Exception("Unrelated limits");
+        if (Purchase.TankLimit(10155,99,11078043,100) != 999 ||
+            Purchase.TankLimit(10155,99,99900,100) != 999 ||
+            Purchase.TankLimit(10155,99,99899,100) != 998 ||
+            Purchase.TankLimit(10155,99,9999,100) != 99 ||
+            Purchase.TankLimit(10155,99,1000,0) != 0 ||
+            Purchase.TankLimit(10155,50,99900,100) != 0 ||
+            Purchase.TankLimit(10155,-1,99900,100) != 0 ||
+            Purchase.TankLimit(4751,99,99900,100) != 0) throw new Exception("Workshop limits");
+        Purchase tanks = new(new Offer(1,10155,100,"Ceruleum Tank"),new Stock(1512,11078043),999,30000);
+        if (tanks.Cost != 99900 || !tanks.Matches(new(2511,10978143)) ||
+            tanks.Matches(new(2511,11078043)) || tanks.Matches(new(1512,10978143))) throw new Exception("FC accounting");
         Purchase p = new(new Offer(1,5,10,"Bait"),new Stock(40,10000),999,30000);
         if (p.Cost != 9990 || !p.Matches(new(1039,10)) ||
             p.Matches(new(1039,10000)) || p.Matches(new(40,10))) throw new Exception("Payment");
@@ -88,5 +99,19 @@ if ($Sqpack) {
         if ($item.Name.ExtractText() -ne 'Mineral Water' -or $item.StackSize -ne 999 -or $item.IsUnique -or
             $item.IsCollectable -or $item.PriceMid * 999 -ne 3996) { throw 'Mineral Water data changed' }
         "Shop.uld quantity layout and Mineral Water data passed"
+        $tank = $game.Excel.GetSheet[Lumina.Excel.Sheets.Item]([Lumina.Data.Language]::English).GetRow(10155)
+        $ui = $game.Repositories['ffxiv'].Categories[[byte]6][0]
+        $entry = $ui.IndexHashTableEntries[[uint64]12109127352557622203UL]
+        $fc = $ui.GetFile[Lumina.Data.Files.UldFile]($entry.DataFileId,$entry.Offset)
+        $fcList = $fc.WidgetData.Nodes | Where-Object NodeId -eq 27
+        $numeric = $fc.Components | Where-Object Type -eq NumericInput
+        $row = $fc.Components | Where-Object { $_.Type -eq 'ListItem' -and ($_.Nodes | Where-Object NodeId -eq 5).NodeType -eq $numeric.Id }
+        $rank = $row.Nodes | Where-Object NodeId -eq 4
+        $field = $row.Nodes | Where-Object NodeId -eq 5
+        if ($tank.StackSize -ne 999 -or $tank.Name.ExtractText() -ne 'Ceruleum Tank' -or
+            ($fc.Components | Where-Object Id -eq $fcList.NodeType).Type -ne 'List' -or
+            $field.W -ne 70 -or $field.X -ne 260 -or $rank.X -ne 224 -or
+            ($numeric.Nodes | Where-Object NodeId -eq 5).W -ne 62) { throw 'Workshop layout changed' }
+        "Credit Exchange quantity field, rank and Ceruleum Tank data passed"
     } finally { $game.Dispose() }
 }
