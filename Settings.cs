@@ -47,19 +47,21 @@ public sealed unsafe partial class Plugin
             next = !ImGui.IsWindowCollapsed();
     }
 
-    private void Tool(FontAwesomeIcon icon, string label, int target)
+    private bool Tool(FontAwesomeIcon icon, string label, int target)
     {
         bool hit;
         using (ImRaii.PushFont(UiBuilder.IconFont))
             hit = CommandStyle.Button(Palette, icon.ToIconString());
         Tooltip(label);
         if (hit) { Open(); requestedTab = target; }
+        return hit;
     }
 
     private void Draw()
     {
-        if (!open && !guideOpen) return;
+        if (!open && !guideOpen && !shopVisible && order == null) return;
         using var style = new CommandStyle(Palette);
+        DrawShopping();
         DrawGuide();
         if (!open) return;
         if (objects.LocalPlayer == null || player.ContentId != leaveCandidate) leaveCandidate = 0;
@@ -81,7 +83,7 @@ public sealed unsafe partial class Plugin
             if (!visible || !ImGui.BeginTabBar("##extraTabs")) return;
             try
             {
-                Tab("Commands",0,DrawCommands);
+                Tab("Tweaks",0,DrawTweaks);
                 Tab("Activity",1,DrawActivity);
                 Tab("Appearance",2,appearance.Draw);
                 requestedTab = -1;
@@ -114,32 +116,6 @@ public sealed unsafe partial class Plugin
         ImGui.TextColored(Palette[Tone.Reward], label);
         if (ImGui.GetContentRegionAvail().X > Unit * 30) ImGui.SameLine(Unit * 14);
         Wrapped(value);
-    }
-
-    private void DrawCommands()
-    {
-        Heading("Item uses");
-        Pair("/itemuses Item", "Recipes, workshops and exchanges. Click Map to flag a trader.");
-        Pair("/resetin", "Daily and weekly countdowns");
-        Heading("Free Company");
-        ImGui.TextColored(Palette[Tone.Remaining], "/fcleave confirms Yes automatically.");
-        DrawPermissions();
-        if (ImGui.CollapsingHeader("Invites and travel"))
-        {
-            Pair("/fcinvite First Last", "Invite a player on your home world");
-            Pair("/fcaccept", "Join and run /li fc");
-        }
-        if (ImGui.CollapsingHeader("Plugin lookup and updates"))
-        {
-            Pair("/xlwhich /command","Identify the registering plugin");
-            Pair("/xlcommands Name","List registered commands");
-            Pair("/xlrepo Name","Show installation source");
-            Pair("/xlfind Name","Open settings");
-            Pair("/xlpluginversion Name","Show the installed version");
-            Pair("/xlcheck","Preview updates");
-            Pair("/xlupdate","Install eligible updates");
-            ImGui.TextDisabled("Update Extra Commands separately through /xlplugins.");
-        }
     }
 
     private void DrawActivity()
@@ -180,6 +156,11 @@ public sealed unsafe partial class Plugin
         Pair("Opened", maps.Runs == 0 ? "No requests yet" : $"{maps.Confirmed:N0} / {maps.Runs:N0} ({(double)maps.Confirmed/maps.Runs:P0})");
         if (maps.Runs > 0) CommandStyle.Progress(Palette,(float)maps.Confirmed/maps.Runs,new(-1, Unit*.55f));
         ImGui.TextDisabled(totals.Trend());
+        Heading("NPC purchases");
+        Pair("Items bought",totals.Purchased.Values.Sum().ToString("N0"));
+        foreach (var (key,value) in totals.Spent) Pair("Spent",$"{value:N0} {key}");
+        if (ImGui.CollapsingHeader("Confirmed purchases by item"))
+            foreach (var (key,value) in totals.Purchased.OrderByDescending(x=>x.Value)) Wrapped($"{key} · {value:N0}");
         Heading("Work performed");
         var sum = totals.Sum;
         Pair("Active time",$"{sum.Milliseconds:N2} ms");

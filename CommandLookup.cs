@@ -41,7 +41,7 @@ public sealed unsafe partial class Plugin
                 continue;
             }
             var owner = pi.InstalledPlugins.FirstOrDefault(p => p.InternalName.Equals(id, StringComparison.OrdinalIgnoreCase));
-            Print($"{entry.Key} belongs to {owner?.Name ?? id}.");
+            Print($"{entry.Key} belongs to {owner?.Name ?? id}{(config.OwnerId ? $" ({id})" : "")}.");
         }
     }
 
@@ -53,6 +53,6 @@ public sealed unsafe partial class Plugin
                 string.Equals(reader(x.Key, x.Value), plugin.InternalName, StringComparison.OrdinalIgnoreCase))
             .Select(x => x.Key).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         if (names.Length == 0) { Print($"No registered commands found for {plugin.Name}."); return; }
-        foreach (var group in names.Chunk(10)) Print($"{plugin.Name}: {string.Join(", ", group)}");
+        foreach (var group in names.Chunk(Math.Clamp(config.GroupSize, 1, 15))) Print($"{plugin.Name}: {string.Join(", ", group)}");
     }
 }

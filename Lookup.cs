@@ -9,7 +9,7 @@ public sealed unsafe partial class Plugin
         var key = Rules.Key(args);
         if (key.Length == 0) { Warn($"Usage: {command} plugin name"); return; }
         var ranked = pi.InstalledPlugins.Select(p => (Plugin: p, Rank: Rules.MatchPlugin(key, p.Name, p.InternalName)))
-            .Where(x => x.Rank > 0).OrderByDescending(x => x.Rank).ThenBy(x => x.Plugin.Name).ToArray();
+            .Where(x => x.Rank >= (config.Exact.Contains(command) ? 2 : 1)).OrderByDescending(x => x.Rank).ThenBy(x => x.Plugin.Name).ToArray();
         if (ranked.Length == 0) { Warn("No matching installed plugin."); return; }
         var matches = ranked.TakeWhile(x => x.Rank == ranked[0].Rank).Select(x => x.Plugin).ToArray();
         if (matches.Length > 1)
@@ -34,12 +34,12 @@ public sealed unsafe partial class Plugin
         try
         {
             if (plugin.HasConfigUi) plugin.OpenConfigUi();
-            else if (plugin.HasMainUi)
+            else if (config.MainFallback && plugin.HasMainUi)
             {
                 Print($"{plugin.Name} has no separate settings. Opening its main window.");
                 plugin.OpenMainUi();
             }
-            else Warn($"{plugin.Name} does not expose a window to Dalamud.");
+            else Warn($"{plugin.Name} has no available settings window.");
         }
         catch (Exception ex) { Warn($"Could not open {plugin.Name} ({ex.GetType().Name})."); }
     }

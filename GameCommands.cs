@@ -16,7 +16,7 @@ public sealed unsafe partial class Plugin
         {
             var span = TimeSpan.FromSeconds(Math.Ceiling((next - now).TotalSeconds));
             return (span.Days > 0 ? $"{span.Days}d " : "") +
-                $"{span.Hours}h {span.Minutes}m {span.Seconds}s ({next.ToLocalTime():ddd HH:mm} local)";
+                $"{span.Hours}h {span.Minutes}m {span.Seconds}s ({(config.Utc ? next : next.ToLocalTime()):ddd HH:mm} {(config.Utc ? "UTC" : "local")})";
         }
         Print($"Daily reset in {Countdown(daily)}");
         Print($"Weekly reset in {Countdown(weekly)}");
@@ -37,7 +37,7 @@ public sealed unsafe partial class Plugin
 
     private void OnItemMenu(IMenuOpenedArgs args)
     {
-        if (args.Target is not MenuTargetInventory { TargetItem: { } item }) return;
+        if (!Enabled("/itemuses") || !config.ItemMenu || args.Target is not MenuTargetInventory { TargetItem: { } item }) return;
         // Capture the base ID before the inventory slot or mouse target can change.
         var id = item.BaseItemId;
         if (id == 0) return;
@@ -51,6 +51,7 @@ public sealed unsafe partial class Plugin
 
     private void SearchGuide(string args)
     {
+        if (!Enabled("/itemuses")) return;
         var term = args.Trim().Trim('"');
         if (Guide.Key(term).Length == 0)
         {
@@ -96,7 +97,8 @@ public sealed unsafe partial class Plugin
         filtered = uses = guide!.Uses(item.Id).ToArray();
         activity.Record("Item view",timer,true,item.Name);
         expanded = -1;
-        mappedOnly = false;
+        mappedOnly = config.MapsOnly;
+        if (mappedOnly) FilterUses();
         mapError = "";
     }
 

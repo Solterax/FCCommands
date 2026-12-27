@@ -19,12 +19,16 @@ internal sealed class Totals
 {
     public Dictionary<string,Counter> Tasks { get; set; } = new();
     public Dictionary<string,Counter> Items { get; set; } = new();
+    public Dictionary<string,long> Purchased { get; set; } = new();
+    public Dictionary<string,long> Spent { get; set; } = new();
     public List<double> MapTimes { get; set; } = new();
 
     internal void Merge(Totals delta)
     {
         foreach (var (key, value) in delta.Tasks) Tasks[key] = Tasks.GetValueOrDefault(key).Plus(value);
         foreach (var (key, value) in delta.Items) Items[key] = Items.GetValueOrDefault(key).Plus(value);
+        foreach (var (key,value) in delta.Purchased) Purchased[key] = Purchased.GetValueOrDefault(key)+value;
+        foreach (var (key,value) in delta.Spent) Spent[key] = Spent.GetValueOrDefault(key)+value;
         MapTimes.AddRange(delta.MapTimes);
         if (MapTimes.Count > 20) MapTimes.RemoveRange(0, MapTimes.Count - 20);
     }
@@ -46,6 +50,8 @@ internal sealed class Totals
         foreach (var (name,c) in Tasks.OrderByDescending(x=>x.Value.Runs))
             sb.AppendLine($"{name} | {c.Runs} | {c.Confirmed} | {c.Milliseconds:F3} | {c.Milliseconds/Math.Max(1,c.Runs):F3} | {c.Bytes}");
         sb.AppendLine(Trend());
+        foreach (var (key,value) in Purchased) sb.AppendLine($"Bought | {key} | {value}");
+        foreach (var (key,value) in Spent) sb.AppendLine($"Spent | {key} | {value}");
         sb.AppendLine("Item | Views | Maps opened");
         foreach (var (name,c) in Items.OrderByDescending(x=>x.Value.Runs))
             sb.AppendLine($"{name} | {c.Runs} | {c.Confirmed}");
@@ -74,7 +80,7 @@ internal sealed class ActivityHistory : IDisposable
         try
         {
             var data = JsonSerializer.Deserialize<Totals>(File.ReadAllText(path));
-            return data is { Tasks: not null, Items: not null, MapTimes: not null } ? data :
+            return data is { Tasks: not null, Items: not null, Purchased: not null, Spent: not null, MapTimes: not null } ? data :
                 throw new InvalidDataException("Invalid activity file");
         }
         catch (FileNotFoundException) { return new(); }
@@ -104,6 +110,20 @@ internal sealed class ActivityHistory : IDisposable
                 totals.Items[item] = old.Plus(new(task == "Item view" ? 1 : 0,
                     task == "Trader map" && confirmed ? 1 : 0,0,0));
             }
+        }
+    }
+
+    internal void Bought(string item,string currency,int count,long paid)
+    {
+        lock (gate)
+        {
+            Add(session);
+            Add(delta);
+        }
+        void Add(Totals t)
+        {
+            t.Purchased[item] = t.Purchased.GetValueOrDefault(item)+count;
+            t.Spent[currency] = t.Spent.GetValueOrDefault(currency)+paid;
         }
     }
 
@@ -139,7 +159,7 @@ internal sealed class ActivityHistory : IDisposable
         Totals batch;
         lock (gate)
         {
-            if (delta.Tasks.Count == 0) return;
+            if (delta.Tasks.Count == 0 && delta.Purchased.Count == 0) return;
             sending = batch = delta;
             delta = new();
         }

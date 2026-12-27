@@ -4,6 +4,20 @@ Install **Extra Commands** from [Solterax's Dalamud repository](https://raw.gith
 
 Existing FC Commands installations update in place. The internal ID stays FCCommands so the leave list carries over.
 
+## Tweaks
+
+Open `/extracommands` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Check a row to register it and expand its title to change settings. Existing commands default to enabled. Disabling a command releases its name immediately. Both settings shortcuts stay available.
+
+## NPC shops
+
+Enable **Bulk Buy and Buy Until** under **NPC shops**. Choose either or both modes and a maximum batch size from 1 to 99. The shop panel is off by default.
+
+- **Buy Multiple** buys the quantity entered in addition to what you own.
+- **Buy Until** counts normal and high-quality items in your four main bags. With 40 in your bags and a target of 100, it orders 60.
+- Open a gil shop or a supported single-payment item exchange, select a stackable item, review the total and confirm. The panel submits batches through the shop and checks both inventory and payment before continuing. It leaves the native purchase cap unchanged.
+- Cancel or close the panel to stop future batches. A submitted batch may still complete. Check your inventory after a timeout. Avoid using another automated buyer at the same time.
+- Dedicated currency and Grand Company windows, multi-cost exchanges, bundles, collectables and unique items are excluded. This does not interact with the Market Board.
+
 ## Game lookups
 
 - `/resetin` prints countdowns and local times for the standard daily reset at 15:00 UTC and Tuesday weekly reset at 08:00 UTC. Individual activities may have other timers. See [reset schedules](https://ffxiv.consolegameswiki.com/wiki/Reset).
@@ -30,14 +44,14 @@ Plugin name lookups match installed plugin names and internal IDs. Exact matches
 - `/xlcheck` refreshes repositories and lists eligible updates without installing.
 - `/xlupdate` immediately installs eligible updates, including third-party plugins, and reports results in chat.
 
-These commands use [Solterax XL Update](https://github.com/Solterax/XLUpdate/tree/a2767c5). Use one provider at a time. If either command is already registered, disable the Update Plugins tweak or standalone XL Update and reload Extra Commands. No other plugin is required.
+These commands use [Solterax XL Update](https://github.com/Solterax/XLUpdate/tree/a2767c5). Use one provider at a time. If either command is already registered, disable the Update Plugins tweak or standalone XL Update and select **Conflict · retry** beside the affected command. No other plugin is required.
 
 The updater respects Dalamud's manual update setting for disabled plugins. It skips development plugins, pending deletions and Extra Commands itself. Update Extra Commands through `/xlplugins`. Avoid running concurrent updates across clients. If Dalamud changes its internal update API, use the built-in installer.
 
 ## Free Company
 
 
-- `/fcinvite First Last` invites an online character on your home world. You can append `@HomeWorld`. For distant players the plugin runs Player Search across all locations and client languages, then checks the exact full name, home world and content ID. If prompted, right-click the matching search result within 15 seconds. The plugin waits one second after finding the matching search result before opening its menu. For both nearby and remote players, it clicks Yes only on the FC invite prompt naming the requested character. Game search limits, visibility, invite permissions and normal FC restrictions apply. The search command uses English client syntax.
+- `/fcinvite First Last` invites an online character on your home world. You can append `@HomeWorld`. For distant players the plugin runs Player Search across all locations and client languages, then checks the exact full name, home world and content ID. If prompted, right-click the matching search result within 15 seconds. The plugin waits one second by default after finding the matching search result before opening its menu. For both nearby and remote players, it clicks Yes only on the FC invite prompt naming the requested character. Game search limits, visibility, invite permissions and normal FC restrictions apply. The search command uses English client syntax.
 - `/fcaccept` accepts a pending FC invitation on any character outside an FC. After membership is confirmed, it runs `/li fc` once. Travel requires Lifestream and an accessible FC estate. If membership takes longer than 30 seconds or you change characters, travel is cancelled.
 - `/fcsettings` opens the leave permissions list. Log in as each character you want to add and tick **Allow this character to leave**, then hold **Ctrl** and click **Confirm leave permission**. The checkbox alone grants nothing. Closing settings or switching character clears the pending choice. Remove entries from any character.
 - `/fcleave` **leaves your FC automatically** for allowed characters, including those already on the list before this update. It verifies the dialog, checks **Leave company** and clicks **Yes** without a manual confirmation. Only run it when ready to leave. The command opens the FC window if needed, selects Info automatically and waits for Leave Company to become available.

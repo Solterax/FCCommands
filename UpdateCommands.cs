@@ -5,37 +5,20 @@ namespace XLUpdate;
 
 internal sealed class Commands : IDisposable
 {
-    private readonly ICommandManager commands;
     private readonly IChatGui chat;
     private readonly IFramework framework;
     private readonly string host;
-    private readonly List<string> registered = [];
     private volatile bool disposed;
     private int busy;
 
-    public Commands(ICommandManager commands, IChatGui chat, IFramework framework, string host)
+    public Commands(IChatGui chat, IFramework framework, string host)
     {
-        this.commands = commands;
         this.chat = chat;
         this.framework = framework;
         this.host = host;
-        if (commands.Commands.ContainsKey("/xlcheck") || commands.Commands.ContainsKey("/xlupdate"))
-        {
-            chat.PrintError("[Extra Commands] Update commands already registered. Disable the other XL Update provider and reload Extra Commands to switch.");
-            return;
-        }
-        Register("/xlcheck", "List available plugin updates without installing.");
-        Register("/xlupdate", "Install available plugin updates except the command host.");
     }
 
-    private void Register(string name, string help)
-    {
-        if (commands.AddHandler(name, new CommandInfo(Handle) { HelpMessage = help }))
-            registered.Add(name);
-        else chat.PrintError($"[Extra Commands] {name} is already registered. Enable only one copy.");
-    }
-
-    private void Handle(string command, string args)
+    internal void Handle(string command, string args)
     {
         if (disposed) return;
         if (!string.IsNullOrWhiteSpace(args))
@@ -76,7 +59,5 @@ internal sealed class Commands : IDisposable
     public void Dispose()
     {
         disposed = true;
-        foreach (var name in registered) commands.RemoveHandler(name);
-        registered.Clear();
     }
 }

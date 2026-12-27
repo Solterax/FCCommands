@@ -58,7 +58,10 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         config.Characters ??= new();
         appearance = new(config, () => pi.SavePluginConfig(config));
         activity = new(pi.ConfigDirectory.FullName);
-        updates = new(commands, chat, framework, "FCCommands");
+        updates = new(chat, framework, "FCCommands");
+        Register("/extracommands", "Open Extra Commands tweaks.");
+        Register("/xlcheck", "Preview available plugin updates.");
+        Register("/xlupdate", "Install eligible updates except Extra Commands.");
         Register("/resetin", "Show time until the standard daily and weekly resets.");
         Register("/itemuses", "Search item uses by English name or item ID.");
         Register("/xlwhich", "Identify the plugin that registered a command. Example: /xlwhich /li");
@@ -67,7 +70,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         Register("/xlfind", "Open settings for an installed plugin by name.");
         Register("/xlpluginversion", "Show the installed version of a plugin by name.");
         Register("/fcaccept", "Accept the pending Free Company invitation, then run /li fc after joining.");
-        Register("/fcsettings", "Manage characters allowed to use /fcleave.");
+        Register("/fcsettings", "Open tweaks and manage leave permissions.");
         Register("/fcinvite", "First Last[@HomeWorld] - invite a player on your home world to your FC.");
         Register("/fcleave", "Leave your FC and automatically click Yes if allowed in /fcsettings.");
         contextMenu.OnMenuOpened += OnItemMenu;
@@ -79,7 +82,15 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Register(string command, string help)
     {
-        if (commands.AddHandler(command, new CommandInfo(Run) { HelpMessage = help }))
+        descriptions[command] = help;
+        RefreshCommand(command);
+    }
+
+    private void RefreshCommand(string command)
+    {
+        if (registered.Remove(command)) commands.RemoveHandler(command);
+        if (!Enabled(command)) return;
+        if (commands.AddHandler(command, new CommandInfo(Run) { HelpMessage = descriptions[command], ShowInHelp = !config.Hidden.Contains(command) }))
             registered.Add(command);
         else Warn($"Another plugin already owns {command}.");
     }
@@ -88,6 +99,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Open()
     {
         leaveCandidate = 0;
+        scrollLeave = showShops = false;
+        requestedTab = 0;
         open = true;
         focusSettings = true;
     }
@@ -149,11 +162,14 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Run(string command, string args)
     {
+        if (!Enabled(command)) return;
+        if (command is "/xlcheck" or "/xlupdate") { updates.Handle(command,args); return; }
+        if (command == "/extracommands") { Open(); return; }
         if (command == "/resetin") { ShowResets(args); return; }
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
-        if (command == "/fcsettings") { Open(); return; }
+        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; showShops = false; scrollLeave = true; return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
         if (command == "/fcaccept") { Accept(args, id); return; }
@@ -249,6 +265,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             Warn("The game did not accept the FC invitation. It may have expired.");
             return;
         }
+        if (!config.Travel) return;
         joining = new Rules.JoinWait(id, Environment.TickCount64);
         chat.Print("[Extra Commands] Waiting for FC membership before running /li fc.");
     }
@@ -256,6 +273,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Update(IFramework _)
     {
         activity.Tick();
+        UpdateShopping();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
@@ -264,7 +282,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             joining = null;
             if (action == Rules.JoinAction.Cancel)
                 Warn("FC membership was not confirmed for this character. Skipped /li fc.");
-            else if (!commands.ProcessCommand("/li fc"))
+            else if (config.Travel && !commands.ProcessCommand("/li fc"))
                 Warn("Joined the FC, but /li fc was unavailable. Check that Lifestream is enabled.");
             return;
         }
@@ -320,7 +338,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             // Cached search entries can exist before the new window is visible.
             if (SearchWindow() == null && Visible("ContextMenu") == null) return;
             // Let the Company column refresh after a recent FC departure.
-            pending = request with { ResultId = cid, ClickTime = now + Rules.SearchDelayMs, Deadline = now + 15000 };
+            pending = request with { ResultId = cid, ClickTime = now + Math.Clamp(config.SearchDelay, Rules.SearchDelayMs, 5000), Deadline = now + 15000 };
             return;
         }
         if (now < request.ClickTime) return;

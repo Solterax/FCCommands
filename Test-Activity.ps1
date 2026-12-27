@@ -11,12 +11,16 @@ public static class ActivityTest
         for (int i = 0; i < 24; i++)
             a.Record("Trader map", WorkSample.Start(), i % 2 == 0, "Test");
         if (a.Snapshot(false).MapTimes.Count != 20) throw new Exception("Unbounded samples");
+        a.Bought("Bait","gil",99,990);
+        b.Bought("Bait","gil",9,90);
         a.ResetSession();
+        if (a.Snapshot(false).Purchased.Count != 0 || a.Snapshot(true).Purchased["Bait"] != 99) throw new Exception("Order reset");
         if (a.Snapshot(false).Sum.Runs != 0 || a.Snapshot(true).Sum.Confirmed != 12) throw new Exception("Reset");
         b.Record("Item view", WorkSample.Start(), true, "Test");
         Task.WaitAll(Task.Run(a.Dispose), Task.Run(b.Dispose));
         using var c = new ActivityHistory(dir);
         var all = c.Snapshot(true);
+        if (all.Purchased["Bait"] != 108 || all.Spent["gil"] != 1080) throw new Exception("Purchase merge");
         if (all.Items["Test"].Confirmed != 12 || all.Items["Test"].Runs != 1 || all.Sum.Runs != 25 || all.MapTimes.Count != 20)
             throw new Exception("Merge failed");
         c.Record("Item search", WorkSample.Start(), true);
