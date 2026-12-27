@@ -93,23 +93,49 @@ public sealed unsafe partial class Plugin
         }
     }
 
-    private string? pendingCopy;
+    private string? pendingCopy, verifyingCopy;
+    private long verifyAfter;
+    private int readAttempts;
 
     private void CopyPendingName()
     {
-        if (pendingCopy is not { } name) return;
-        pendingCopy = null;
-        if (!config.CopyItemName) return;
-        var timer = WorkSample.Start();
-        bool copiedName = false;
-        try
+        if (!config.CopyItemName)
         {
-            ImGui.SetClipboardText(name);
-            copiedName = ImGui.GetClipboardText() == name;
+            pendingCopy = verifyingCopy = null;
+            return;
         }
-        catch (Exception ex) { Warn($"Clipboard unavailable ({ex.GetType().Name})."); return; }
-        finally { activity.Record("Copy item name",timer,copiedName,name); }
-        if (!copiedName) Warn("Could not copy the item name.");
+
+        if (pendingCopy == null && (verifyingCopy == null || Environment.TickCount64 < verifyAfter)) return;
+        var timer = WorkSample.Start();
+        if (pendingCopy is { } next)
+        {
+            pendingCopy = verifyingCopy = null;
+            try { ImGui.SetClipboardText(next); }
+            catch (Exception ex)
+            {
+                activity.Record("Copy item name",timer,false,next);
+                Warn($"Clipboard unavailable ({ex.GetType().Name}).");
+                return;
+            }
+            verifyingCopy = next;
+            readAttempts = 0;
+            verifyAfter = 0;
+        }
+
+        // Clipboard reads can lag a successful write. Retry only the read so
+        // another copy made in the meantime is never overwritten.
+        var name = verifyingCopy!;
+        bool confirmed;
+        try { confirmed = ImGui.GetClipboardText() == name; }
+        catch (Exception) { confirmed = false; }
+        if (!confirmed && ++readAttempts <= 3)
+        {
+            verifyAfter = Environment.TickCount64 + 50 * readAttempts;
+            return;
+        }
+        verifyingCopy = null;
+        activity.Record("Copy item name",timer,confirmed,name);
+        if (!confirmed) Warn("Could not verify the copied item name. Check your clipboard.");
         else if (config.CopyNotice) Print($"Copied {name}.");
     }
 
