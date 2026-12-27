@@ -123,7 +123,7 @@ public sealed unsafe partial class Plugin
 
     private void UpdateShopping()
     {
-        if (!config.ShopTools && !shopVisible && order == null && shopAddress == 0) return;
+        if (!config.ShopTools && quantityEdits.Count == 0 && order == null && shopAddress == 0) return;
         try { ShopTick(); }
         catch (Exception ex)
         {
@@ -139,6 +139,7 @@ public sealed unsafe partial class Plugin
         var addon = Visible("ShopExchangeItem");
         bool exchange = addon != null;
         if (!exchange) addon = Visible("Shop");
+        var gil = exchange ? null : addon;
         if (!config.ShopTools || !(config.Multiple || config.Until) || player.ContentId == 0 || objects.LocalPlayer == null)
             addon = null;
         if (shopAddress != (nint)addon)
@@ -152,7 +153,19 @@ public sealed unsafe partial class Plugin
             requested = 1;
             until = config.Until && (config.PreferUntil || !config.Multiple);
         }
+        if (!dismissed && (quantityEdits.Count > 0 || (gil != null && config.ShopTools && config.Multiple)))
+        {
+            var timer = WorkSample.Start();
+            NativeQuantities(gil,addon != null && config.Multiple);
+            activity.Record("Shop row updates",timer,quantityEdits.Count > 0);
+        }
+        if (gil == null && editedShop != 0) NativeQuantities(null,false);
         if (addon == null || dismissed) return;
+        if (!open || !specialOrdersVisible)
+        {
+            if (order != null || review != null) StopShopping("Special orders closed.");
+            return;
+        }
         if (review is { } preview && !(preview.Until ? config.Until : config.Multiple)) review = null;
         long now = Environment.TickCount64;
         if (order is { } active)

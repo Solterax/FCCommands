@@ -10,13 +10,11 @@ Open `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **
 
 ## NPC shops
 
-Enable **Bulk Buy and Buy Until** under **NPC shops**. Choose either or both modes and a maximum batch size from 1 to 99. The shop panel is off by default.
+In `/utilitybelt` go to **NPC shops**, enable **Bulk Buy and Buy Until** and leave **Bulk Buy** checked. Enter up to 999 directly in an eligible gil shop's quantity box. Select the item and check the quantity and cost in the game's normal confirmation. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.
 
-- **Buy Multiple** buys the quantity entered in addition to what you own.
-- **Buy Until** counts normal and high-quality items in your four main bags. With 40 in your bags and a target of 100, it orders 60.
-- Open a gil shop or a supported single-payment item exchange, select a stackable item, review the total and confirm. The panel submits batches through the shop and checks both inventory and payment before continuing. It leaves the native purchase cap unchanged.
-- Cancel or close the panel to stop future batches. A submitted batch may still complete. Check your inventory after a timeout. Avoid using another automated buyer at the same time.
-- Dedicated currency and Grand Company windows, multi-cost exchanges, bundles, collectables and unique items are excluded. This does not interact with the Market Board.
+The tweak expands a standard 99 limit up to the item stack size or 999, whichever is smaller. It leaves lower limits, unique items, buyback, selling, special exchange windows and the Market Board alone. Disabling it restores the original quantity controls.
+
+For a target total or an order larger than one stack, open **Buy Until and larger orders** inside the same settings group with the shop open. Buy Until counts normal and high-quality copies in the four main bags. With 40 already held, a target of 100 orders 60. These optional orders use automatic batches of 1 to 99 after review and approval. Supported single-payment item exchanges are also available here. Closing settings stops further batches. A submitted batch may still complete.
 
 ## Game lookups
 

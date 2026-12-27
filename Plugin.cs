@@ -100,7 +100,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Open()
     {
         leaveCandidate = 0;
-        scrollLeave = showShops = false;
+        scrollLeave = false;
         requestedTab = 0;
         open = true;
         focusSettings = true;
@@ -170,7 +170,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
-        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; showShops = false; scrollLeave = true; return; }
+        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; scrollLeave = true; return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
         if (command == "/fcaccept") { Accept(args, id); return; }
@@ -605,6 +605,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        if (quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
         contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();
         if (guideTask != null && !guideTask.IsCompleted)

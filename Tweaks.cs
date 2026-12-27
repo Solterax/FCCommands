@@ -69,11 +69,11 @@ public sealed unsafe partial class Plugin
         {
             foreach (var category in Categories)
             {
-                bool select = scrollLeave && category == "Free Company" || showShops && category == "NPC shops";
+                bool select = scrollLeave && category == "Free Company";
                 if (!ImGui.BeginTabItem(category, select ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) continue;
                 try
                 {
-                    if (select) scrollLeave = showShops = false;
+                    if (select) scrollLeave = false;
                     TweakList(category);
                 }
                 finally { ImGui.EndTabItem(); }
@@ -83,7 +83,6 @@ public sealed unsafe partial class Plugin
     }
 
     private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Free Company", "Plugin lookup", "Plugin updates"];
-    private bool showShops;
     private void TweakList(string category)
     {
         ImGui.BeginChild("rows" + category, System.Numerics.Vector2.Zero);
@@ -122,14 +121,12 @@ public sealed unsafe partial class Plugin
             Heading("NPC shops");
             if (Row("shop","Bulk Buy and Buy Until",config.ShopTools,v => config.ShopTools = v))
             {
-                Wrapped("Open a gil shop or supported item exchange to review purchases. Only stackable items are listed.");
-                Option("Buy Multiple · buy an additional quantity",config.Multiple,v => config.Multiple = v);
+                Option("Bulk Buy · up to 999 in the shop quantity box",config.Multiple,v => config.Multiple = v);
+                Wrapped("Enter the amount in the normal gil shop row and confirm in game. The stack limit still applies.");
                 Option("Buy Until · reach a total in your bags",config.Until,v => config.Until = v);
                 if (config.Multiple && config.Until)
-                    Option("Start in Buy Until mode",config.PreferUntil,v => config.PreferUntil = v);
-                if (!config.Multiple && !config.Until) Wrapped("Enable a buying mode to show the shop panel.");
-                Slider("Maximum per batch",config.BatchSize,1,99,v => config.BatchSize = v);
-                Wrapped("Confirm once to approve all batches. Cancel stops further purchases.");
+                    Option("Start special orders in Buy Until mode",config.PreferUntil,v => config.PreferUntil = v);
+                if (config.ShopTools && (config.Multiple || config.Until)) DrawSpecialOrders();
             }
         }
         Group("Game", "/itemuses","/resetin");

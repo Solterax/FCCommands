@@ -18,6 +18,9 @@ internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, bool Unt
     internal bool Matches(Stock now,int count) => now.Held == Start.Held + count &&
         now.Money == Start.Money - (long)Offer.Price * count;
 
+    internal static int NativeLimit(int maximum, int stack, bool restricted) =>
+        maximum == 99 && !restricted && stack > maximum ? Math.Min(999,stack) : maximum;
+
     internal static bool IsGilPrompt(string template, string prompt, long cost)
     {
         // Addon 3406 places the price after the item. Match the complete amount,

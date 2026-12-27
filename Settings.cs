@@ -59,9 +59,9 @@ public sealed unsafe partial class Plugin
 
     private void Draw()
     {
-        if (!open && !guideOpen && !shopVisible && order == null) return;
+        specialOrdersVisible = false;
+        if (!open && !guideOpen) return;
         using var style = new CommandStyle(Palette);
-        DrawShopping();
         DrawGuide();
         if (!open) return;
         if (objects.LocalPlayer == null || player.ContentId != leaveCandidate) leaveCandidate = 0;
@@ -93,7 +93,7 @@ public sealed unsafe partial class Plugin
         finally
         {
             ImGui.End();
-            if (!open) { leaveCandidate = 0; appearance.Cancel(); }
+            if (!open) { leaveCandidate = 0; appearance.Cancel(); StopShopping("Settings closed."); }
         }
     }
 

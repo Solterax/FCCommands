@@ -1,3 +1,4 @@
+param([string]$Sqpack)
 $ErrorActionPreference = 'Stop'
 $source = Get-Content (Join-Path $PSScriptRoot Purchase.cs) -Raw
 $source += [Environment]::NewLine + @"
@@ -5,6 +6,10 @@ public static class PurchaseTests
 {
     public static void Check()
     {
+        if (Purchase.NativeLimit(99,999,false) != 999 || Purchase.NativeLimit(99,9999,false) != 999 ||
+            Purchase.NativeLimit(99,150,false) != 150 || Purchase.NativeLimit(99,99,false) != 99 ||
+            Purchase.NativeLimit(20,999,false) != 20 || Purchase.NativeLimit(99,999,true) != 99 ||
+            Purchase.NativeLimit(999,999,false) != 999) throw new Exception("Native quantity");
         Stock stock = new(40,1000,10000);
         if (Purchase.Check(100,true,stock,10,out int top) != null || top != 60 ||
             Purchase.Check(100,false,stock,10,out int flat) != null || flat != 100 ||
@@ -30,3 +35,26 @@ public static class PurchaseTests
 Add-Type -TypeDefinition ("#nullable enable" + [Environment]::NewLine + "using System;" + [Environment]::NewLine + $source)
 [FCCommands.PurchaseTests]::Check()
 "Purchase tests passed"
+
+if ($Sqpack) {
+    $d = $env:DALAMUD_HOME
+    [Reflection.Assembly]::LoadFrom("$d/Lumina.dll") | Out-Null
+    [Reflection.Assembly]::LoadFrom("$d/Lumina.Excel.dll") | Out-Null
+    $game = [Lumina.GameData]::new($Sqpack,[Lumina.LuminaOptions]::new())
+    try {
+        $shop = $game.GetFile[Lumina.Data.Files.UldFile]('ui/uld/Shop.uld')
+        $list = $shop.WidgetData.Nodes | Where-Object NodeId -eq 16
+        $listData = $shop.Components | Where-Object Id -eq $list.NodeType
+        $renderer = $shop.Components | Where-Object Id -eq ($listData.Nodes | Where-Object NodeId -eq 5).NodeType
+        $box = $renderer.Nodes | Where-Object NodeId -eq 4
+        $numeric = $shop.Components | Where-Object Id -eq $box.NodeType
+        if ($numeric.Type -ne 'NumericInput' -or $box.Node.ComponentNodeData.Max -ne 99 -or
+            $box.W -ne 70 -or $box.X -ne 277 -or ($renderer.Nodes | Where-Object NodeId -eq 3).W -ne 250) {
+            throw 'Unexpected gil shop quantity layout'
+        }
+        $item = $game.Excel.GetSheet[Lumina.Excel.Sheets.Item]([Lumina.Data.Language]::English).GetRow(4751)
+        if ($item.Name.ExtractText() -ne 'Mineral Water' -or $item.StackSize -ne 999 -or $item.IsUnique -or
+            $item.IsCollectable -or $item.PriceMid * 999 -ne 3996) { throw 'Mineral Water data changed' }
+        "Shop.uld quantity layout and Mineral Water data passed"
+    } finally { $game.Dispose() }
+}
