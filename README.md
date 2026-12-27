@@ -8,6 +8,10 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Hover over a command or its checkbox for a short description. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
+## Copy Item Name
+
+Enable **Copy Item Name** under **Tweaks > Game** in `/utility`. Right-click an inventory item and choose **Copy Item Name** to copy plain text in the client language. This also works in supported chat, crafting, gathering, shop and market menus when the item can be identified. **Confirm copies in chat** is optional. Item Uses can stay disabled.
+
 ## Better Command Input
 
 Open `/utility` and select **Tweaks > Game > Better Command Input**. This optional tweak recognizes game commands, short aliases and registered Dalamud commands. For example, `／ＵＴＩＬＩＴＹ` opens settings and `/FcInvite First Last` becomes `/fcinvite First Last` when that command is enabled. Arguments, including item links, are preserved. Unknown commands and ambiguous case matches pass through unchanged.

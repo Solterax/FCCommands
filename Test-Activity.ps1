@@ -24,10 +24,18 @@ public static class ActivityTest
         if (all.Items["Test"].Confirmed != 12 || all.Items["Test"].Runs != 1 || all.Sum.Runs != 25 || all.MapTimes.Count != 20)
             throw new Exception("Merge failed");
         c.Record("Item search", WorkSample.Start(), true);
+        c.Record("Copy item name", WorkSample.Start(), true, "Mineral Water");
+        c.Record("Copy item name", WorkSample.Start(), false, "Failed");
+        c.ResetSession();
+        if (c.Snapshot(false).Copies.Count != 0) throw new Exception("Copy reset");
         c.Dispose();
         c.Dispose();
         using var d = new ActivityHistory(dir);
-        if (d.Snapshot(true).Sum.Runs != 26 || !d.Snapshot(true).Report("Test").Contains("Trader map"))
+        var persisted = d.Snapshot(true);
+        if (persisted.Copies.Count != 1 || persisted.Copies["Mineral Water"] != 1 ||
+            persisted.Items.ContainsKey("Mineral Water") || !persisted.Report("Test").Contains("Copied | Mineral Water | 1"))
+            throw new Exception("Copy accounting");
+        if (d.Snapshot(true).Sum.Runs != 28 || !d.Snapshot(true).Report("Test").Contains("Trader map"))
             throw new Exception("Duplicate deltas");
         File.WriteAllText(Path.Combine(dir,"activity-totals.json"),"invalid");
         using var failed = new ActivityHistory(dir);

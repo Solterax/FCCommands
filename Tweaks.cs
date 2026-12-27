@@ -21,6 +21,8 @@ public sealed partial class Config
     public HashSet<string> Exact { get; set; } = [];
     public bool Travel { get; set; } = true;
     public int SearchDelay { get; set; } = 1000;
+    public bool CopyItemName { get; set; }
+    public bool CopyNotice { get; set; }
     public bool ItemMenu { get; set; } = true;
     public bool MapsOnly { get; set; }
     public bool Utc { get; set; }
@@ -103,6 +105,7 @@ public sealed unsafe partial class Plugin
 
     private static string HoverDescription(string key) => key switch
     {
+        "copy" => "Copy the plain item name from its right-click menu.",
         "shop" => "Buy up to 999 in gil shops or top up to a target quantity.",
         "input" => "Fix command capitalization and full-width characters.",
         "/itemuses" => "Find recipes, exchanges and traders for an item.",
@@ -170,6 +173,16 @@ public sealed unsafe partial class Plugin
                 Wrapped("Correct capitalization and full-width characters in game and plugin commands. Arguments stay unchanged.");
                 Option("Remove leading spaces before commands",config.TrimCommandSpaces,v => config.TrimCommandSpaces = v);
                 Tooltip("A recognized command after spaces will run instead of being sent as chat.");
+            }
+        }
+        if (Match("Game","Copy Item Name right-click context menu clipboard",config.CopyItemName))
+        {
+            count++;
+            Heading("Items");
+            if (Row("copy","Copy Item Name",config.CopyItemName,v => config.CopyItemName = v))
+            {
+                Wrapped("Right-click an item to copy its name in your game language, without quality icons.");
+                Option("Confirm copies in chat",config.CopyNotice,v => config.CopyNotice = v);
             }
         }
         Group("Game", "/itemuses","/resetin");

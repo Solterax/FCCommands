@@ -1,6 +1,8 @@
 using Dalamud.Bindings.ImGui;
 using System.Numerics;
 using Dalamud.Game.Gui.ContextMenu;
+using Dalamud.Utility;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
 namespace FCCommands;
 
@@ -37,16 +39,78 @@ public sealed unsafe partial class Plugin
 
     private void OnItemMenu(IMenuOpenedArgs args)
     {
-        if (!Enabled("/itemuses") || !config.ItemMenu || args.Target is not MenuTargetInventory { TargetItem: { } item }) return;
-        // Capture the base ID before the inventory slot or mouse target can change.
-        var id = item.BaseItemId;
-        if (id == 0) return;
+        bool showUses = Enabled("/itemuses") && config.ItemMenu;
+        if (!config.CopyItemName && !showUses) return;
+        uint id = args.Target is MenuTargetInventory { TargetItem: { } item } ? item.BaseItemId : 0;
+        if (config.CopyItemName)
+        {
+            // Resolve the target while the menu opens, before the pointer moves.
+            var target = id != 0 ? id : ContextItemId(args);
+            if (target != 0)
+            {
+                var name = ItemUtil.GetItemName(target, false).ExtractText();
+                if (!string.IsNullOrWhiteSpace(name))
+                    args.AddMenuItem(new MenuItem
+                    {
+                        Name = "Copy Item Name",
+                        PrefixChar = 'U',
+                        OnClicked = _ => pendingCopy = name
+                    });
+            }
+        }
+        if (!showUses || id == 0) return;
         args.AddMenuItem(new MenuItem
         {
             Name = "Item Uses",
             PrefixChar = 'E',
             OnClicked = _ => SearchGuide(id.ToString(System.Globalization.CultureInfo.InvariantCulture))
         });
+    }
+
+    private uint ContextItemId(IMenuOpenedArgs args)
+    {
+        if (args.Target is not MenuTargetDefault target || target.TargetObject != null || target.TargetContentId != 0) return 0;
+        switch (args.AddonName)
+        {
+            case "ChatLog":
+                var log = AgentChatLog.Instance();
+                return log == null ? 0 : log->ContextItemId;
+            case "RecipeNote":
+                var recipe = AgentRecipeNote.Instance();
+                return recipe == null ? 0 : recipe->ContextMenuResultItemId;
+            case "RecipeTree" or "RecipeMaterialList" or "RecipeProductList":
+                var material = AgentRecipeItemContext.Instance();
+                return material == null ? 0 : material->ResultItemId;
+            case "GatheringNote":
+                var gathering = AgentGatheringNote.Instance();
+                return gathering == null ? 0 : gathering->ContextMenuItemId;
+            case "ItemSearch" or "ItemSearchResult" or "Shop" or "ShopExchangeItem" or
+                "ShopExchangeCurrency" or "GrandCompanyExchange" or "InclusionShop":
+                var hovered = gui.HoveredItem;
+                return hovered is > 0 and <= uint.MaxValue ? (uint)hovered : 0;
+            default:
+                return 0;
+        }
+    }
+
+    private string? pendingCopy;
+
+    private void CopyPendingName()
+    {
+        if (pendingCopy is not { } name) return;
+        pendingCopy = null;
+        if (!config.CopyItemName) return;
+        var timer = WorkSample.Start();
+        bool copiedName = false;
+        try
+        {
+            ImGui.SetClipboardText(name);
+            copiedName = ImGui.GetClipboardText() == name;
+        }
+        catch (Exception ex) { Warn($"Clipboard unavailable ({ex.GetType().Name})."); return; }
+        finally { activity.Record("Copy item name",timer,copiedName,name); }
+        if (!copiedName) Warn("Could not copy the item name.");
+        else if (config.CopyNotice) Print($"Copied {name}.");
     }
 
     private void SearchGuide(string args)

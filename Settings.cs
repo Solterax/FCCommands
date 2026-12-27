@@ -59,6 +59,7 @@ public sealed unsafe partial class Plugin
 
     private void Draw()
     {
+        CopyPendingName();
         specialOrdersVisible = false;
         if (!open && !guideOpen) return;
         using var style = new CommandStyle(Palette);
@@ -168,6 +169,9 @@ public sealed unsafe partial class Plugin
         Tooltip("Managed allocations on the executing thread during tracked tasks. Excludes idle frames.");
         foreach (var (task,c) in totals.Tasks.OrderBy(t=>t.Key))
             Pair(task,$"{c.Confirmed:N0}/{c.Runs:N0} successful · {c.Milliseconds:N2} ms · {c.Milliseconds/c.Runs:N3} ms avg");
+        if (totals.Copies.Count > 0 && ImGui.CollapsingHeader("Item names copied"))
+            foreach (var (name,count) in totals.Copies.OrderByDescending(x=>x.Value))
+                Wrapped($"{name} · {count:N0}");
         if (ImGui.CollapsingHeader("Items · views and maps opened"))
             foreach (var (name,c) in totals.Items.OrderByDescending(x=>x.Value.Runs))
                 Wrapped($"{name} · {c.Runs:N0} views · {c.Confirmed:N0} maps");

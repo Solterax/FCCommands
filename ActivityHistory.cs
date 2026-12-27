@@ -19,6 +19,7 @@ internal sealed class Totals
 {
     public Dictionary<string,Counter> Tasks { get; set; } = new();
     public Dictionary<string,Counter> Items { get; set; } = new();
+    public Dictionary<string,long> Copies { get; set; } = new();
     public Dictionary<string,long> Purchased { get; set; } = new();
     public Dictionary<string,long> Spent { get; set; } = new();
     public List<double> MapTimes { get; set; } = new();
@@ -27,6 +28,7 @@ internal sealed class Totals
     {
         foreach (var (key, value) in delta.Tasks) Tasks[key] = Tasks.GetValueOrDefault(key).Plus(value);
         foreach (var (key, value) in delta.Items) Items[key] = Items.GetValueOrDefault(key).Plus(value);
+        foreach (var (key,value) in delta.Copies) Copies[key] = Copies.GetValueOrDefault(key)+value;
         foreach (var (key,value) in delta.Purchased) Purchased[key] = Purchased.GetValueOrDefault(key)+value;
         foreach (var (key,value) in delta.Spent) Spent[key] = Spent.GetValueOrDefault(key)+value;
         MapTimes.AddRange(delta.MapTimes);
@@ -50,6 +52,7 @@ internal sealed class Totals
         foreach (var (name,c) in Tasks.OrderByDescending(x=>x.Value.Runs))
             sb.AppendLine($"{name} | {c.Runs} | {c.Confirmed} | {c.Milliseconds:F3} | {c.Milliseconds/Math.Max(1,c.Runs):F3} | {c.Bytes}");
         sb.AppendLine(Trend());
+        foreach (var (key,value) in Copies) sb.AppendLine($"Copied | {key} | {value}");
         foreach (var (key,value) in Purchased) sb.AppendLine($"Bought | {key} | {value}");
         foreach (var (key,value) in Spent) sb.AppendLine($"Spent | {key} | {value}");
         sb.AppendLine("Item | Views | Maps opened");
@@ -80,7 +83,7 @@ internal sealed class ActivityHistory : IDisposable
         try
         {
             var data = JsonSerializer.Deserialize<Totals>(File.ReadAllText(path));
-            return data is { Tasks: not null, Items: not null, Purchased: not null, Spent: not null, MapTimes: not null } ? data :
+            return data is { Tasks: not null, Items: not null, Copies: not null, Purchased: not null, Spent: not null, MapTimes: not null } ? data :
                 throw new InvalidDataException("Invalid activity file");
         }
         catch (FileNotFoundException) { return new(); }
@@ -104,7 +107,11 @@ internal sealed class ActivityHistory : IDisposable
                 if (totals.MapTimes.Count >= 20) totals.MapTimes.RemoveAt(0);
                 totals.MapTimes.Add(cost.Milliseconds);
             }
-            if (item != null)
+            if (item != null && task == "Copy item name")
+            {
+                if (confirmed) totals.Copies[item] = totals.Copies.GetValueOrDefault(item)+1;
+            }
+            else if (item != null)
             {
                 var old = totals.Items.GetValueOrDefault(item);
                 totals.Items[item] = old.Plus(new(task == "Item view" ? 1 : 0,

@@ -9,7 +9,7 @@ $factory = $type.GetMethod('ForInstall',$flags)
 $fresh = $factory.Invoke($null,@($null,$commands.Keys))
 $active = @($commands.Keys | Where-Object { !$fresh.Disabled.Contains($_) })
 if (($active | Sort-Object) -join ',' -ne '/extracommands,/fcsettings,/utility,/utilitybelt' -or
-    $fresh.BetterCommandInput -or $fresh.TrimCommandSpaces -or $fresh.ShopTools -or $fresh.Multiple -or $fresh.Until) { throw 'Unexpected first install defaults' }
+    $fresh.CopyItemName -or $fresh.BetterCommandInput -or $fresh.TrimCommandSpaces -or $fresh.ShopTools -or $fresh.Multiple -or $fresh.Until) { throw 'Unexpected first install defaults' }
 $existing = [Activator]::CreateInstance($type)
 $existing.ShopTools = $true
 $existing.Characters.Add(42,'Example')
