@@ -8,6 +8,15 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Hover over a command or its checkbox for a short description. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
+## Social and game tweaks
+
+- **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. Clear the field or close the list to reset the filter.
+- **Game > Highlight Quest Objectives** shows nearby active quest markers. Choose a range, names, distance and tracked-only filtering. Area markers identify search areas. Quests without local map data may have no marker.
+- **Game > Very Easy Solo Quest Battles** selects Very Easy once when the game presents all three options. Choose a different difficulty if desired and press Proceed yourself.
+- **NPC shops > Skip Job and Level Mismatch Warnings** accepts temporary equipment warnings. This can spend currency. Hold Shift when opening the prompt to review it. Permanent restrictions remain visible.
+- **Game > Skip NPC Emotes** ends blocking NPC emotes during ordinary interactions. It leaves cinematics and player emotes alone.
+- **Settings > Advanced** reveals two optional Game tweaks for NPC fade waits and turn or gaze waits. Hiding them disables both. They can cause overlapping dialogue. Switch them off if an interaction stalls.
+
 ## Copy Item Name
 
 Enable **Copy Item Name** under **Game** in `/utility`. Right-click an inventory item and choose **Copy Item Name** to copy plain text in the client language. This also works in supported chat, crafting, gathering, shop and market menus when the item can be identified. **Confirm copies in chat** is optional. Item Uses can stay disabled.
@@ -56,7 +65,7 @@ These commands use [Solterax XL Update](https://github.com/Solterax/XLUpdate/tre
 
 The updater respects Dalamud's manual update setting for disabled plugins. It skips development plugins, pending deletions and Utility Belt itself. Update Utility Belt through `/xlplugins`. Avoid running concurrent updates across clients. If Dalamud changes its internal update API, use the built-in installer.
 
-## Free Company
+## Social - Free Company
 
 
 - `/fcinvite First Last` invites an online character on your home world. You can append `@HomeWorld`. For distant players the plugin runs Player Search across all locations and client languages, then checks the exact full name, home world and content ID. If prompted, right-click the matching search result within 15 seconds. The plugin waits one second by default after finding the matching search result before opening its menu. For both nearby and remote players, it clicks Yes only on the FC invite prompt naming the requested character. Game search limits, visibility, invite permissions and normal FC restrictions apply. The search command uses English client syntax.

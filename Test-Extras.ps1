@@ -1,0 +1,34 @@
+$ErrorActionPreference = 'Stop'
+$source = Get-Content (Join-Path $PSScriptRoot ExtraRules.cs) -Raw
+$source += [Environment]::NewLine + @'
+public static class ExtraTests
+{
+    public static void Check()
+    {
+        static void Assert(bool ok,string reason) { if(!ok) throw new Exception(reason); }
+        Assert(ExtraRules.MatchesFriend(["ean","omega"],"Jean Doe","Omega"),"combined search");
+        Assert(ExtraRules.MatchesFriend(["OME"],"Jean Doe","Omega"),"world search");
+        Assert(!ExtraRules.MatchesFriend(["Jean","Alpha"],"Jean Doe","Omega"),"wrong world");
+        string[] labels = ["Normal","Easy","Very Easy "];
+        Assert(ExtraRules.DifficultyOffered(["Normal","Easy","Very Easy"],labels),"offered");
+        Assert(!ExtraRules.DifficultyOffered(["Normal"],labels),"first attempt");
+        Assert(!ExtraRules.DifficultyOffered(["Normal","Easy","Resume"],labels),"resume point");
+        const string current = "You cannot currently equip this item. Proceed with the transaction?";
+        const string alternate = "You currently cannot equip this item. Proceed with the transaction?";
+        Assert(ExtraRules.TemporaryWarning(current.Replace(". ",".\n"),current,alternate),"temporary");
+        Assert(ExtraRules.TemporaryWarning(alternate,current,alternate),"alternate");
+        foreach (var prompt in new[]{"","You will never be able to equip this item. Proceed with the transaction?","Purchase for gil?",current+" extra","Leave the free company?"})
+            Assert(!ExtraRules.TemporaryWarning(prompt,current,alternate),"unrelated prompt");
+        for (int mask=0;mask<32;mask++)
+            Assert(ExtraRules.CanSkip((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==(mask==3),"scene guard");
+    }
+}
+'@
+Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.Linq;" + [Environment]::NewLine + $source)
+[FCCommands.ExtraTests]::Check()
+$rows = Get-Content (Join-Path $PSScriptRoot Tweaks.cs) -Raw
+foreach ($key in 'friends','objectives','emotes','turn','fade','easy','mismatch') {
+    if (!$rows.Contains('"' + $key + '" => "') -or !$rows.Contains('","' + $key + '","')) { throw "Missing row or hover description for $key" }
+}
+if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }
+'Friend, scene, retry, shop and hover checks passed'

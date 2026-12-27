@@ -44,7 +44,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
         IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu,
-        IGameInteropProvider interop)
+        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IKeyState keyState)
     {
         this.pi = pi;
         this.commands = commands;
@@ -56,6 +56,10 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.contextMenu = contextMenu;
         this.data = data;
         this.interop = interop;
+        this.client = client;
+        this.conditions = conditions;
+        this.scanner = scanner;
+        this.keyState = keyState;
         config = Config.ForInstall(pi.GetPluginConfig() as Config, descriptions.Keys);
         config.Characters ??= new();
         appearance = new(config, () => pi.SavePluginConfig(config));
@@ -68,6 +72,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.Draw += Draw;
         framework.Update += Update;
         if (config.BetterCommandInput) SetCommandInput(true);
+        if (config.FriendSearch) SetFriendSearch(true);
+        SyncSceneHooks();
     }
 
     private static readonly Dictionary<string,string> descriptions = new()
@@ -172,7 +178,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (command == "/itemuses") { SearchGuide(args); return; }
         if (command == "/xlwhich") { Which(args); return; }
         if (command is "/xlfind" or "/xlpluginversion" or "/xlcommands" or "/xlrepo") { Lookup(command, args); return; }
-        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; requestedCategory = "Free Company"; return; }
+        if (command == "/fcsettings") { Open(); detail = "/fcleave"; tweakFilter = ""; requestedCategory = "Social"; return; }
         var id = player.ContentId;
         if (joining != null) { Warn("Still waiting for FC membership."); return; }
         if (command == "/fcaccept") { Accept(args, id); return; }
@@ -277,6 +283,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         activity.Tick();
         UpdateShopping();
+        UpdateExtras();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
@@ -607,6 +614,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        DisposeSceneHooks();
+        ClearFriendFilter();
+        friendHook?.Dispose();
         inputHook?.Dispose();
         if (quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
         contextMenu.OnMenuOpened -= OnItemMenu;

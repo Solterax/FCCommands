@@ -1,0 +1,21 @@
+namespace FCCommands;
+
+internal static class ExtraRules
+{
+    internal static bool MatchesFriend(string[] terms,string name,string world) =>
+        terms.All(t => name.Contains(t,StringComparison.OrdinalIgnoreCase) || world.Contains(t,StringComparison.OrdinalIgnoreCase));
+
+    internal static bool TemporaryWarning(string prompt, string current, string alternate)
+    {
+        static string Normalize(string s) => string.Join(" ",s.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
+        var text = Normalize(prompt);
+        return text.Length != 0 && (text == Normalize(current) || text == Normalize(alternate));
+    }
+
+    internal static bool DifficultyOffered(string[] options, string[] expected) =>
+        options.Length == 3 && expected.Length == 3 && expected.All(s => !string.IsNullOrWhiteSpace(s)) &&
+        options.Select(s => s.Trim()).SequenceEqual(expected.Select(s => s.Trim()));
+
+    internal static bool CanSkip(bool npc, bool interaction, bool cinematic, bool loading, bool activeScene) =>
+        npc && interaction && !cinematic && !loading && !activeScene;
+}

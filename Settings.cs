@@ -30,7 +30,8 @@ public sealed unsafe partial class Plugin
     private Theme Palette => config.PreviewPalette ?? config.SavedPalette;
     private bool focusSettings;
     private string? requestedCategory;
-    private bool showAppearance;
+    private int settingsPage = -1;
+    private static readonly string[] Pages = ["Performance", "Appearance", "Advanced"];
     private bool? settingsCollapse, guideCollapse;
     private long copied;
     private static float Unit => ImGui.GetFontSize();
@@ -58,7 +59,7 @@ public sealed unsafe partial class Plugin
         {
             Open();
             requestedCategory = "Settings";
-            if (performance) showAppearance = false;
+            if (performance) settingsPage = 0;
         }
         return hit;
     }
@@ -67,8 +68,10 @@ public sealed unsafe partial class Plugin
     {
         CopyPendingName();
         specialOrdersVisible = false;
-        if (!open && !guideOpen) return;
+        DrawObjectives();
+        if (!open && !guideOpen && !config.FriendSearch) return;
         using var style = new CommandStyle(Palette);
+        DrawFriendSearch();
         DrawGuide();
         if (!open) return;
         if (objects.LocalPlayer == null || player.ContentId != leaveCandidate) leaveCandidate = 0;
@@ -98,12 +101,36 @@ public sealed unsafe partial class Plugin
 
     private void DrawSettings()
     {
-        if (ImGui.RadioButton("Performance", !showAppearance)) showAppearance = false;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Appearance", showAppearance)) showAppearance = true;
-        ImGui.Separator();
-        if (showAppearance) appearance.Draw();
-        else DrawPerformance();
+        if (!ImGui.BeginTabBar("##settingsSections",ImGuiTabBarFlags.FittingPolicyScroll)) return;
+        try
+        {
+            for (int i = 0; i < Pages.Length; i++)
+            {
+                var select = settingsPage == i;
+                if (!ImGui.BeginTabItem(Pages[i], select ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) continue;
+                try
+                {
+                    if (select) settingsPage = -1;
+                    if (i == 0) DrawPerformance();
+                    else if (i == 1) appearance.Draw();
+                    else
+                    {
+                        Heading("Scene tweaks");
+                        Option("Show tweaks that require extra caution", config.ShowCaution, enabled =>
+                        {
+                            config.ShowCaution = enabled;
+                            if (!enabled) config.SkipFade = config.SkipTurn = false;
+                            SyncSceneHooks();
+                        });
+                        Tooltip("Reveal NPC fade and turn waits in Game. Turning this off disables both tweaks.");
+                        ImGui.TextColored(Palette[Tone.Remaining], "These tweaks can interrupt dialogue.");
+                        Wrapped("Enable them individually in Game. Hiding them here also switches them off.");
+                    }
+                }
+                finally { ImGui.EndTabItem(); }
+            }
+        }
+        finally { ImGui.EndTabBar(); }
     }
 
     private void Heading(string label)

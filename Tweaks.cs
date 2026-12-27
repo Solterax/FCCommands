@@ -96,7 +96,7 @@ public sealed unsafe partial class Plugin
         finally { ImGui.EndTabBar(); }
     }
 
-    private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Free Company", "Plugin lookup", "Plugin updates", "Settings"];
+    private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Social", "Plugin lookup", "Plugin updates", "Settings"];
     private void TweakList(string category)
     {
         ImGui.BeginChild("rows" + category, System.Numerics.Vector2.Zero);
@@ -106,6 +106,13 @@ public sealed unsafe partial class Plugin
 
     private static string HoverDescription(string key) => key switch
     {
+        "friends" => "Filter the Friends List by character name and home world.",
+        "objectives" => "Mark nearby objectives from active quest map data.",
+        "easy" => "Select Very Easy when the game offers it. You still start the battle.",
+        "mismatch" => "Accept temporary equipment mismatch warnings in NPC shops. Hold Shift to review.",
+        "emotes" => "End NPC emotes that hold up ordinary dialogue. Cinematics are excluded.",
+        "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
+        "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
         "copy" => "Copy the plain item name from its right-click menu.",
         "shop" => "Buy up to 999 in gil shops or top up to a target quantity.",
         "input" => "Fix command capitalization and full-width characters.",
@@ -162,6 +169,8 @@ public sealed unsafe partial class Plugin
                 if (config.ShopTools && (config.Multiple || config.Until)) DrawSpecialOrders();
             }
         }
+        Extra("NPC shops","mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v,
+            () => Wrapped("This can complete a purchase. Permanent restrictions and other confirmations stay visible."));
         if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
         {
             count++;
@@ -183,8 +192,32 @@ public sealed unsafe partial class Plugin
                 Option("Confirm copies in chat",config.CopyNotice,v => config.CopyNotice = v);
             }
         }
+        void Extra(string group, string key, string title, bool enabled, Action<bool> toggle, Action? options = null)
+        {
+            if (!Match(group,title+" "+HoverDescription(key),enabled)) return;
+            count++;
+            if (!Row(key,title,enabled,toggle)) return;
+            Wrapped(HoverDescription(key));
+            options?.Invoke();
+        }
+        Extra("Game","objectives","Highlight Quest Objectives",config.Objectives,v => config.Objectives = v,() =>
+        {
+            Slider("Range (yalms)",config.ObjectiveRange,5,150,v => config.ObjectiveRange = v);
+            Option("Show quest names",config.ObjectiveNames,v => config.ObjectiveNames = v);
+            Option("Show distance",config.ObjectiveDistance,v => config.ObjectiveDistance = v);
+            Option("Only tracked quests",config.TrackedOnly,v => config.TrackedOnly = v);
+        });
+        Extra("Game","easy","Very Easy Solo Quest Battles",config.VeryEasy,v => config.VeryEasy = v);
+        Extra("Game","emotes","Skip NPC Emotes",config.SkipEmote,v => { config.SkipEmote = v; SyncSceneHooks(); });
+        if (config.ShowCaution)
+        {
+            Extra("Game","fade","Skip NPC Fade Delays",config.SkipFade,v => { config.SkipFade = v; SyncSceneHooks(); });
+            Extra("Game","turn","Skip NPC Turning and Gaze Delays",config.SkipTurn,v => { config.SkipTurn = v; SyncSceneHooks(); });
+        }
         Group("Game", "/itemuses","/resetin");
-        Group("Free Company", "/fcinvite","/fcaccept","/fcleave");
+        Extra("Social","friends","Friends List Search",config.FriendSearch,SetFriendSearch,() =>
+            Wrapped("Type part of a name, a world or both. Clear the field to restore your selected group."));
+        Group("Social", "/fcinvite","/fcaccept","/fcleave");
         Group("Plugin lookup", "/xlwhich","/xlcommands","/xlfind","/xlpluginversion","/xlrepo");
         Group("Plugin updates", "/xlcheck","/xlupdate");
         if (count == 0) ImGui.TextDisabled("No matching tweaks.");
@@ -193,7 +226,7 @@ public sealed unsafe partial class Plugin
             bool shown = false;
             foreach (var name in names)
             {
-                if (!Match(title,name+" "+descriptions[name],Enabled(name))) continue;
+                if (!Match(title,name+" "+descriptions[name]+(title == "Social" ? " Free Company" : ""),Enabled(name))) continue;
                 count++;
                 if (!shown) Heading(title);
                 shown = true;
