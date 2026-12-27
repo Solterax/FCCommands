@@ -622,7 +622,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         ClearFriendFilter();
         friendHook?.Dispose();
         inputHook?.Dispose();
-        if (quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
+        if (maximumHook != null || quantityEdits.Count > 0) NativeQuantities(Visible("Shop"),false);
         contextMenu.OnMenuOpened -= OnItemMenu;
         guideStop.Cancel();
         if (guideTask != null && !guideTask.IsCompleted)

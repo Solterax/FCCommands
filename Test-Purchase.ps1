@@ -10,6 +10,23 @@ public static class PurchaseTests
             Purchase.NativeLimit(99,150,false) != 150 || Purchase.NativeLimit(99,99,false) != 99 ||
             Purchase.NativeLimit(20,999,false) != 20 || Purchase.NativeLimit(99,999,true) != 99 ||
             Purchase.NativeLimit(999,999,false) != 999) throw new Exception("Native quantity");
+        // The shop renders the price first, then sets the numeric input's cap.
+        // Recreate that clamp for typing, repeated redraws and button steps.
+        foreach (int typed in new[]{1,98,99,100,123,998,999})
+        {
+            int value = typed;
+            for (int pass=0; pass<10; pass++)
+            {
+                int maximum = Purchase.RefreshLimit(99,999,4751,4751);
+                value = Math.Min(value,maximum);
+                if (value != typed || value*4 != typed*4) throw new Exception("Shop redraw changed quantity");
+            }
+            if (Math.Min(value+1,Purchase.RefreshLimit(99,999,4751,4751)) != Math.Min(999,typed+1) ||
+                Math.Max(value-1,1) != Math.Max(typed-1,1)) throw new Exception("Button step");
+        }
+        if (Purchase.RefreshLimit(99,999,4751,123) != 99 || Purchase.RefreshLimit(99,999,0,0) != 99 ||
+            Purchase.RefreshLimit(50,999,4751,4751) != 50 || Purchase.RefreshLimit(99,150,4751,4751) != 150 ||
+            Purchase.RefreshLimit(99,1000,4751,4751) != 99) throw new Exception("Unrelated limits");
         Stock stock = new(40,1000,10000);
         if (Purchase.Check(100,stock,10) != null ||
             Purchase.Check(40,stock,10) != null ||

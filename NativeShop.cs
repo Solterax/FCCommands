@@ -1,3 +1,4 @@
+using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Item = Lumina.Excel.Sheets.Item;
@@ -9,7 +10,44 @@ public sealed unsafe partial class Plugin
     // Shop.uld: list 16 uses renderer 1016, whose fourth node is numeric input 1007.
     // The buyback list (17) and sell prompts are separate controls.
     private readonly Dictionary<nint, QuantityEdit> quantityEdits = [];
-    private readonly record struct QuantityEdit(int Digits, int Max, QuantityLayout? Layout);
+    private readonly record struct QuantityEdit(int Digits, int Max, QuantityLayout? Layout, int Row, uint ItemId);
+
+    // Shop redraw sets the quantity, then reapplies its original maximum.
+    // The setter clamps Value and formats the text immediately. Raising Max
+    // again next frame is too late to preserve the value for the +/- buttons.
+    private delegate void SetMaximum(AtkComponentNumericInput* input, int maximum, byte notify, byte sound);
+    private Hook<SetMaximum>? maximumHook;
+    private const string SetMaximumSignature = "48 85 C9 74 53 53 48 83 EC 20 89 91 24 03 00 00 48 8B D9 8B 91 F8 01 00 00";
+
+    private void KeepShopMaximum(AtkComponentNumericInput* input, int maximum, byte notify, byte sound)
+    {
+        var original = maximumHook!.Original;
+        if (maximum == 99 && config.ShopTools && !dismissed && editedShop != 0 &&
+            quantityEdits.TryGetValue((nint)input,out var edit))
+        {
+            try
+            {
+                var addon = Visible("Shop");
+                if ((nint)addon == editedShop && addon->IsReady && (uint)edit.Row < RowCount(addon,false))
+                {
+                    var shop = GilShop(addon);
+                    int index = shop->VisibleItems[edit.Row];
+                    if (index >= 0 && index < shop->ItemsCount && index < shop->Items.Length)
+                    {
+                        var node = addon->GetNodeById(16);
+                        var list = node == null ? null : node->GetAsAtkComponentList();
+                        var renderer = list != null && list->ItemRendererList != null && edit.Row < list->ListLength
+                            ? list->GetItemRenderer(edit.Row) : null;
+                        var field = renderer == null ? null : renderer->GetNodeById(4);
+                        if (field != null && field->GetAsAtkComponentNumericInput() == input)
+                            maximum = Purchase.RefreshLimit(maximum,edit.Max,edit.ItemId,shop->Items[index].ItemId);
+                    }
+                }
+            }
+            catch { /* Leave unknown or changing rows to the game. */ }
+        }
+        original(input,maximum,notify,sound);
+    }
 
     // Expand only the number area to the left. Leave the input container,
     // native +/- controls and their event targets at their original positions.
@@ -70,6 +108,16 @@ public sealed unsafe partial class Plugin
 
     private void NativeQuantities(AtkUnitBase* addon, bool enable)
     {
+        if (enable && addon != null && maximumHook == null)
+        {
+            maximumHook = interop.HookFromAddress<SetMaximum>(scanner.ScanText(SetMaximumSignature),KeepShopMaximum);
+            maximumHook.Enable();
+        }
+        if (!enable || addon == null)
+        {
+            maximumHook?.Dispose();
+            maximumHook = null;
+        }
         if (editedShop != (nint)addon)
         {
             // Renderer addresses are only keys. Never follow one after the addon closes.
@@ -98,12 +146,14 @@ public sealed unsafe partial class Plugin
             bool patched = quantityEdits.TryGetValue(key,out var edit);
             int nativeMax = patched && input->Data.Max == edit.Max ? 99 : input->Data.Max;
             int limit = nativeMax;
+            uint itemId = 0;
             if (i < rows && nativeMax == 99)
             {
                 int index = shop->VisibleItems[i];
                 if (index >= 0 && index < shop->ItemsCount && index < shop->Items.Length)
                 {
                     ref var item = ref shop->Items[index];
+                    itemId = item.ItemId;
                     if (item.PriceBuy > 0 && !item.IsUnique && items.GetRowOrDefault(item.ItemId) is { } info)
                         limit = Purchase.NativeLimit(nativeMax,(int)info.StackSize,info.IsUnique || info.IsCollectable);
                 }
@@ -112,14 +162,15 @@ public sealed unsafe partial class Plugin
             var label = renderer->GetNodeById(3);
             if (limit > nativeMax)
             {
-                if (!patched) edit = new(input->Digits,limit,null);
+                if (!patched) edit = new(input->Digits,limit,null,i,itemId);
                 if (edit.Layout == null && field->Width is >= 60 and <= 85 && field->X > 200)
                 {
                     edit = edit with { Layout = new QuantityLayout(label,input) };
                     quantityEdits[key] = edit;
                 }
                 edit.Layout?.Apply(field,label,input,true);
-                if (!patched || edit.Max != limit) quantityEdits[key] = edit with { Max = limit };
+                if (!patched || edit.Max != limit || edit.Row != i || edit.ItemId != itemId)
+                    quantityEdits[key] = edit with { Max = limit, Row = i, ItemId = itemId };
                 if (input->Data.Max != limit) input->Data.Max = limit;
                 if (input->Digits < 3) input->Digits = 3;
             }

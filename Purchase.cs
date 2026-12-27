@@ -21,6 +21,9 @@ internal sealed record Purchase(Offer Offer, Stock Start, int Quantity, int Limi
     internal static int NativeLimit(int maximum, int stack, bool restricted) =>
         maximum == 99 && !restricted && stack > maximum ? Math.Min(999,stack) : maximum;
 
+    internal static int RefreshLimit(int requested, int limit, uint trackedItem, uint currentItem) =>
+        requested == 99 && trackedItem != 0 && trackedItem == currentItem && limit is > 99 and <= 999 ? limit : requested;
+
     internal static bool IsGilPrompt(string template, string prompt, long cost)
     {
         // Addon 3406 places the price after the item. Match the complete amount,

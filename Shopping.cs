@@ -123,7 +123,7 @@ public sealed unsafe partial class Plugin
 
     private void UpdateShopping()
     {
-        if (!config.ShopTools && quantityEdits.Count == 0 && order == null && shopAddress == 0) return;
+        if (!config.ShopTools && maximumHook == null && quantityEdits.Count == 0 && order == null && shopAddress == 0) return;
         try { ShopTick(); }
         catch (Exception ex)
         {
@@ -152,7 +152,7 @@ public sealed unsafe partial class Plugin
             choice = null;
             requested = 1;
         }
-        if (!dismissed && (quantityEdits.Count > 0 || (gil != null && config.ShopTools)))
+        if ((!dismissed && (quantityEdits.Count > 0 || (gil != null && config.ShopTools))) || (!config.ShopTools && maximumHook != null))
         {
             var timer = WorkSample.Start();
             NativeQuantities(gil,addon != null);
