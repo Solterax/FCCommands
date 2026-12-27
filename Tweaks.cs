@@ -106,7 +106,7 @@ public sealed unsafe partial class Plugin
     private static string HoverDescription(string key) => key switch
     {
         "friends" => "Filter the Friends List by character name and home world.",
-        "objectives" => "Mark nearby objectives from active quest map data.",
+        "objectives" => "Highlight nearby quest targets, including interactable items inside search areas.",
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
         "mismatch" => "Accept temporary equipment mismatch warnings in NPC shops. Hold Shift to review.",
         "emotes" => "End NPC emotes that hold up ordinary dialogue. Cinematics are excluded.",
@@ -201,7 +201,7 @@ public sealed unsafe partial class Plugin
         Extra("Game","objectives","Highlight Quest Objectives",config.Objectives,v => config.Objectives = v,() =>
         {
             Slider("Range (yalms)",config.ObjectiveRange,5,150,v => config.ObjectiveRange = v);
-            Option("Show quest names",config.ObjectiveNames,v => config.ObjectiveNames = v);
+            Option("Show quest and object names",config.ObjectiveNames,v => config.ObjectiveNames = v);
             Option("Show distance",config.ObjectiveDistance,v => config.ObjectiveDistance = v);
             Option("Only tracked quests",config.TrackedOnly,v => config.TrackedOnly = v);
         });
