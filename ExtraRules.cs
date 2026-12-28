@@ -6,6 +6,11 @@ internal static class ExtraRules
     internal static bool FriendRowsChanged(ReadOnlySpan<FriendRow> previous, ReadOnlySpan<FriendRow> current) =>
         !previous.SequenceEqual(current);
 
+    internal static bool CoversSearch(float x,float y,float width,float height,
+        float menuX,float menuY,float menuWidth,float menuHeight) =>
+        menuWidth <= 0 || menuHeight <= 0 ||
+        (x < menuX+menuWidth && x+width > menuX && y < menuY+menuHeight && y+height > menuY);
+
     internal static bool MatchesFriend(string[] terms,string name,string world) =>
         terms.All(t => name.Contains(t,StringComparison.OrdinalIgnoreCase) || world.Contains(t,StringComparison.OrdinalIgnoreCase));
 

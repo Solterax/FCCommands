@@ -80,6 +80,14 @@ public sealed unsafe partial class Plugin
         if (list != null) list->ApplyFilters();
     }
 
+    private bool CoversFriendSearch(string name,int index,Vector2 origin,Vector2 size)
+    {
+        var menu = (FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase*)gui.GetAddonByName(name,index).Address;
+        if (menu == null || !menu->IsVisible) return false;
+        return !menu->IsReady || ExtraRules.CoversSearch(origin.X,origin.Y,size.X,size.Y,
+            menu->X,menu->Y,menu->GetScaledWidth(true),menu->GetScaledHeight(true));
+    }
+
     private void DrawFriendSearch()
     {
         if (!config.FriendSearch) return;
@@ -109,8 +117,15 @@ public sealed unsafe partial class Plugin
         if (social != null) window = social;
         var y = window->Y + window->GetScaledHeight(true);
         var origin = new Vector2(window->X, y + height > view.WorkSize.Y ? window->Y - height : y);
-        ImGui.SetNextWindowPos(view.Pos + Vector2.Clamp(origin,Vector2.Zero,Vector2.Max(Vector2.Zero,view.WorkSize-new Vector2(width,height))));
-        ImGui.SetNextWindowSize(new Vector2(width,height));
+        var size = new Vector2(width,height);
+        origin = Vector2.Clamp(origin,Vector2.Zero,Vector2.Max(Vector2.Zero,view.WorkSize-size));
+        // Native menus render below ImGui. Omit the window and its hit area,
+        // keeping the active filter and online-first order checks running.
+        if (CoversFriendSearch("ContextMenu",1,origin,size) ||
+            CoversFriendSearch("ContextSubMenu",1,origin,size) ||
+            CoversFriendSearch("ContextMenu",2,origin,size)) return;
+        ImGui.SetNextWindowPos(view.Pos + origin);
+        ImGui.SetNextWindowSize(size);
         var visible = ImGui.Begin("##UtilityFriendSearch", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove |
             ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
         try

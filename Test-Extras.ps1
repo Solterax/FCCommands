@@ -9,6 +9,11 @@ public static class ExtraTests
         Assert(ExtraRules.MatchesFriend(["ean","omega"],"Jean Doe","Omega"),"combined search");
         Assert(ExtraRules.MatchesFriend(["OME"],"Jean Doe","Omega"),"world search");
         Assert(!ExtraRules.MatchesFriend(["Jean","Alpha"],"Jean Doe","Omega"),"wrong world");
+        Assert(ExtraRules.CoversSearch(16,87,345,44,74,19,218,156),"friend menu overlap");
+        Assert(ExtraRules.CoversSearch(16,87,345,44,350,120,100,100),"submenu corner");
+        Assert(!ExtraRules.CoversSearch(16,87,345,44,361,87,100,100),"adjacent menu");
+        Assert(!ExtraRules.CoversSearch(16,87,345,44,74,145,218,156),"menu below");
+        Assert(ExtraRules.CoversSearch(16,87,345,44,0,0,0,0),"menu sizing");
         ExtraRules.FriendRow a = new(101,2,1), b = new(202,3,2);
         Assert(!ExtraRules.FriendRowsChanged([a,b],[a,b]),"stable friend list");
         Assert(ExtraRules.FriendRowsChanged([a,b],[b,a]),"online-first reorder");
