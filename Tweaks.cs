@@ -106,6 +106,7 @@ public sealed unsafe partial class Plugin
     private static string HoverDescription(string key) => key switch
     {
         "friends" => "Filter the Friends List by character name and home world.",
+        "banners" => "Show your debuffs with animated timers, stacks and descriptions. Drag the examples to position them.",
         "objectives" => "Highlight nearby quest targets, including interactable items inside search areas.",
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
         "purchase" => "Automatically click OK on verified English NPC gil purchases, including Bulk Buy. This spends gil.",
@@ -206,6 +207,7 @@ public sealed unsafe partial class Plugin
             Wrapped(HoverDescription(key));
             options?.Invoke();
         }
+        Extra("Game","banners","Debuff Banners",config.Banners,v => config.Banners = v,BannerOptions);
         Extra("Game","objectives","Highlight Quest Objectives",config.Objectives,v => config.Objectives = v,() =>
         {
             Slider("Range (yalms)",config.ObjectiveRange,5,150,v => config.ObjectiveRange = v);

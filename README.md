@@ -28,6 +28,10 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 **Remove leading spaces before commands** is off by default. Enabling it makes recognized commands after ordinary or full-width spaces execute as commands. All existing command permissions still apply.
 
+## Debuff Banners
+
+In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
+
 ## NPC shops
 
 Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Check the quantity and cost before selecting the item if you enabled automatic purchase confirmations. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.

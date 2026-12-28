@@ -1,0 +1,267 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using StatusRow = Lumina.Excel.Sheets.Status;
+
+namespace FCCommands;
+
+public sealed partial class Config
+{
+    public bool Banners { get; set; }
+    public bool BannerDetails { get; set; } = true;
+    public bool BannerGlints { get; set; } = true;
+    public bool UntimedBanners { get; set; }
+    public int BannerScale { get; set; } = 100;
+    public int BannerLimit { get; set; } = 6;
+    public float BannerX { get; set; } = BannerRules.Default.X;
+    public float BannerY { get; set; } = BannerRules.Default.Y;
+}
+
+public sealed unsafe partial class Plugin
+{
+    private sealed class Banner(StatusRow row,double now)
+    {
+        public readonly uint Id = row.RowId;
+        public readonly string Name = row.Name.ExtractText();
+        public readonly string Detail = string.Join(" ",row.Description.ExtractText().Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
+        public readonly int Maximum = row.MaxStacks;
+        public readonly bool Movement = row.LockMovement || row.RowId is 14 or 240;
+        public readonly double Born = now;
+        public double End, Removed;
+        public int Count, Seconds = -1;
+        public float Height, Advance;
+        public string Clock = "", Title = row.Name.ExtractText();
+        public bool Seen;
+        public void Update(int count,int seconds)
+        {
+            if (Count != count) { Count = count; Title = count > 1 ? $"{Name} ×{count}" : Name; }
+            if (Seconds != seconds) { Seconds = seconds; Clock = BannerRules.Timer(seconds); }
+        }
+    }
+
+    private readonly List<Banner> effects = [], examples = [];
+    private bool positioning;
+    private Vector2 placement;
+    private int previewScale;
+    private double nextScan;
+    private ulong bannerPlayer;
+
+    private void BannerOptions()
+    {
+        if (CommandStyle.Button(Palette,"Position banners"))
+        {
+            placement = new(config.BannerX,config.BannerY);
+            previewScale = Math.Clamp(config.BannerScale,50,200);
+            examples.Clear();
+            positioning = true;
+        }
+        Tooltip("Drag and resize example banners, even while the tweak is off.");
+        Slider("Scale (%)",config.BannerScale,50,200,v => config.BannerScale = v);
+        Slider("Maximum banners",config.BannerLimit,1,10,v => config.BannerLimit = v);
+        Option("Show descriptions",config.BannerDetails,v => config.BannerDetails = v);
+        Option("Show sparkles",config.BannerGlints,v => config.BannerGlints = v);
+        Option("Include untimed debuffs",config.UntimedBanners,v => config.UntimedBanners = v);
+    }
+
+    private void ScanBanners(double now)
+    {
+        var me = objects.LocalPlayer;
+        if (me == null) return;
+        var sample = WorkSample.Start();
+        foreach (var b in effects) b.Seen = false;
+        var sheet = data.GetExcelSheet<StatusRow>();
+        foreach (var status in me.StatusList)
+        {
+            if (status == null || status.StatusId == 0 || sheet.GetRowOrDefault(status.StatusId) is not { } row ||
+                !BannerRules.Show(row.StatusCategory,status.RemainingTime,config.UntimedBanners) || row.Icon == 0) continue;
+            Banner? current = null;
+            foreach (var b in effects) if (b.Id == row.RowId) { current = b; break; }
+            if (current == null)
+            {
+                current = new(row,now);
+                if (current.Name.Length == 0) continue;
+                effects.Add(current);
+            }
+            var end = status.RemainingTime > 0 ? now + status.RemainingTime : 0;
+            var count = BannerRules.Stacks(current.Maximum,status.Param);
+            if (!current.Seen || end > current.End) current.End = end;
+            current.Update(current.Seen ? Math.Max(count,current.Count) : count,current.Seconds);
+            current.Seen = true;
+            current.Removed = 0;
+        }
+        for (int i=effects.Count-1;i>=0;i--)
+        {
+            var b = effects[i];
+            if (!b.Seen && b.Removed == 0) b.Removed = now;
+            if (b.Removed > 0 && now-b.Removed >= .24) effects.RemoveAt(i);
+        }
+        if (effects.Count != 0) activity.Record("Debuff scans",sample,true);
+    }
+
+    private void DrawBanners()
+    {
+        if (!positioning && !config.Banners && effects.Count == 0) return;
+        bool inactive = !config.Banners || loading || cinematic || objects.LocalPlayer == null;
+        if (inactive || player.ContentId != bannerPlayer)
+        {
+            effects.Clear();
+            nextScan = 0;
+            bannerPlayer = player.ContentId;
+            if (!positioning && inactive) return;
+        }
+        var now = Environment.TickCount64 / 1000d;
+        if (positioning && examples.Count == 0)
+        {
+            var sheet = data.GetExcelSheet<StatusRow>();
+            foreach (uint id in new uint[]{18,202,14}) examples.Add(new(sheet.GetRow(id),now));
+        }
+        if (!positioning && now >= nextScan) { nextScan = now+.1; ScanBanners(now); }
+        var list = positioning ? examples : effects;
+        if (list.Count == 0) return;
+        var timer = WorkSample.Start();
+        var view = ImGui.GetMainViewport();
+        var screen = view.WorkSize;
+        if (screen.X < 100 || screen.Y < 100) return;
+        var unit = Math.Min(Unit*Math.Clamp(positioning ? previewScale : config.BannerScale,50,200)/100f,screen.X/28);
+        int limit = Math.Min(list.Count,positioning ? 3 : Math.Clamp(config.BannerLimit,1,10));
+        float height = 0;
+        int n = 0;
+        for (; n < limit; n++)
+        {
+            var b = list[n];
+            if (positioning) b.Update(n == 1 ? 2 : 0,15-2*n-(int)((now-b.Born)%11));
+            else b.Update(b.Count,b.End > 0 ? Math.Max(1,(int)Math.Ceiling(b.End-now)) : 0);
+            float detail = config.BannerDetails && b.Detail.Length > 0 ?
+                ImGui.CalcTextSize(b.Detail,false,22*Unit/.79f).Y/Unit*.79f : 0;
+            b.Height = (detail > 0 ? 2.45f+detail : 2.2f)*unit;
+            var occupied = b.Height+.35f*unit;
+            if (height+occupied > screen.Y && n > 0) break;
+            float weight = positioning ? 1 : b.Removed == 0 ? Math.Clamp((float)(now-b.Born)/.24f,0,1)
+                : Math.Clamp(1-(float)(now-b.Removed)/.24f,0,1);
+            b.Advance = occupied*weight;
+            height += b.Advance;
+        }
+        var size = new Vector2(28*unit,height);
+        var anchor = positioning ? placement : new Vector2(config.BannerX,config.BannerY);
+        var center = BannerRules.Center(anchor,screen,size);
+        var origin = view.WorkPos+center-size*.5f;
+        if (positioning)
+        {
+            EditBanners(origin,size,center,screen);
+            if (!positioning) return;
+        }
+        var draw = ImGui.GetBackgroundDrawList();
+        for (int i=0;i<n;i++)
+        {
+            var b = list[i];
+            PaintBanner(draw,b,origin,unit,now);
+            origin.Y += b.Advance;
+        }
+        if (!positioning) activity.Record("Debuff banner frames",timer,true);
+    }
+    private void EditBanners(Vector2 origin,Vector2 size,Vector2 center,Vector2 screen)
+    {
+        using var style = new CommandStyle(Palette);
+        var view = ImGui.GetMainViewport();
+        var flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings |
+                    ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+        ImGui.SetNextWindowPos(origin);
+        ImGui.SetNextWindowSize(size);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding,Vector2.Zero);
+        try
+        {
+            if (ImGui.Begin("##UtilityBeltDrag",flags | ImGuiWindowFlags.NoBackground))
+            {
+                ImGui.InvisibleButton("##moveBanners",size);
+                if (ImGui.IsItemHovered() || ImGui.IsItemActive()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+                if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+                    placement = BannerRules.Center((center+ImGui.GetIO().MouseDelta)/screen,screen,size)/screen;
+            }
+        }
+        finally { ImGui.End(); ImGui.PopStyleVar(); }
+        var bottom = center.Y < screen.Y*.5f;
+        ImGui.SetNextWindowPos(view.WorkPos+new Vector2(screen.X*.5f,bottom ? screen.Y-Unit : Unit),
+            ImGuiCond.Always,new Vector2(.5f,bottom ? 1 : 0));
+        if (ImGui.Begin("##UtilityBeltPosition",flags | ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            ImGui.TextUnformatted("Drag the example banners to move them");
+            ImGui.SetNextItemWidth(Unit*11);
+            ImGui.SliderInt("Scale",ref previewScale,50,200,"%d%%");
+            previewScale = Math.Clamp(previewScale,50,200);
+            if (CommandStyle.Button(Palette,"Default")) { placement = BannerRules.Default; previewScale = 100; }
+            Tooltip("Restore the starting position and 100% scale.");
+            ImGui.SameLine();
+            if (CommandStyle.Button(Palette,"Lock position"))
+            {
+                var saved = BannerRules.Center(placement,screen,size)/screen;
+                config.BannerX = saved.X;
+                config.BannerY = saved.Y;
+                config.BannerScale = previewScale;
+                positioning = false;
+                Save();
+            }
+            Tooltip("Save placement and scale and return to Utility Belt.");
+        }
+        ImGui.End();
+    }
+
+    private void PaintBanner(ImDrawListPtr draw,Banner b,Vector2 pos,float s,double now)
+    {
+        float age = (float)(now-b.Born);
+        float enter = Math.Clamp(age/.28f,0,1);
+        float fade = b.Removed == 0 ? 1 : Math.Clamp(1-(float)(now-b.Removed)/.24f,0,1);
+        float alpha = enter*fade;
+        float width = 28*s;
+        float h = b.Height;
+        var theme = Palette;
+        var accent = b.Maximum > 1 ? Vector4.Lerp(theme[Tone.Start],theme[Tone.Half],.52f)
+            : b.Movement ? theme[Tone.Hover] : theme[Tone.Start];
+        var shade = Vector4.Lerp(theme[Tone.Surface],accent,.21f);
+        uint Ink(Vector4 c,float opacity) { c.W *= alpha*opacity; return ImGui.GetColorU32(c); }
+        void Band(float left,float right,float y,float depth,uint a,uint z) =>
+            draw.AddRectFilledMultiColor(pos+new Vector2(left,y),pos+new Vector2(right,y+depth),a,z,z,a);
+        var bright = theme[Tone.Controls];
+        float sweep = 1-(1-enter)*(1-enter);
+        draw.PushClipRect(pos,pos+new Vector2(width*sweep,h),true);
+        try
+        {
+            Band(0,s*2,0,h,Ink(accent,0),Ink(accent,.68f));
+            Band(s*2,s*9,0,h,Ink(accent,.68f),Ink(shade,.89f));
+            Band(s*9,s*22,0,h,Ink(shade,.89f),Ink(shade,.82f));
+            Band(s*22,width,0,h,Ink(shade,.82f),Ink(shade,0));
+            for (int edge=0;edge<2;edge++)
+            {
+                float y = edge==0 ? 0 : h-1;
+                Band(0,width*.46f,y,1,Ink(bright,0),Ink(bright,.92f));
+                Band(width*.46f,width,y,1,Ink(bright,.92f),Ink(bright,0));
+                if (!config.BannerGlints) continue;
+                for (int k=0;k<5;k++)
+                {
+                    float t = age*(.17f+k*.024f)+k*.319f+edge*.43f+b.Id*.07f;
+                    t -= MathF.Floor(t);
+                    var p = pos+new Vector2(width*(.1f+.8f*t),y);
+                    float pulse = MathF.Pow(MathF.Abs(MathF.Sin(12*t+k)),5)*MathF.Sin(t*MathF.PI);
+                    draw.AddCircleFilled(p,s*.28f*pulse,Ink(bright,pulse*.18f));
+                    var ray = new Vector2(s*.22f*pulse,0);
+                    draw.AddLine(p-ray,p+ray,Ink(bright,pulse));
+                    ray = new(0,ray.X);
+                    draw.AddLine(p-ray,p+ray,Ink(bright,pulse));
+                }
+            }
+            var font = ImGui.GetFont();
+            var point = pos+new Vector2(3.2f*s,(h>2.3f*s ? .47f : .52f)*s);
+            var head = b.Title;
+            float title = Math.Min(1.13f*s,21*s*Unit/Math.Max(1,ImGui.CalcTextSize(head).X+ImGui.CalcTextSize(b.Clock).X+Unit));
+            void Label(Vector2 p,float scale,string text,Vector4 color,float wrap=0)
+            {
+                draw.AddText(font,scale,p+Vector2.One,Ink(theme[Tone.Surface],.95f),text,wrap);
+                draw.AddText(font,scale,p,Ink(color,1),text,wrap);
+            }
+            Label(point,title,head,theme[Tone.Heading]);
+            point.X += ImGui.CalcTextSize(head).X*title/Unit+.8f*s;
+            if (b.Seconds>0) Label(point,title,b.Clock,theme[b.Seconds<=5 ? Tone.Half : Tone.Text]);
+            if (config.BannerDetails && b.Detail.Length>0)
+                Label(pos+new Vector2(3.2f*s,1.92f*s),.79f*s,b.Detail,theme[Tone.Text],22*s);
+        }
+        finally { draw.PopClipRect(); }
+    }
+}

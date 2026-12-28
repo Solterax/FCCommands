@@ -68,6 +68,9 @@ public sealed unsafe partial class Plugin
     {
         CopyPendingName();
         DrawObjectives();
+        if (!open) positioning = false;
+        DrawBanners();
+        if (positioning) return;
         if (!open && !guideOpen && !config.FriendSearch) return;
         using var style = new CommandStyle(Palette);
         DrawFriendSearch();
