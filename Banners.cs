@@ -17,6 +17,8 @@ public sealed partial class Config
     public int BannerOrder { get; set; }
     public int BannerLimit { get; set; } = 6;
     public float BannerX { get; set; } = BannerRules.Default.X;
+    public float? BannerTop { get; set; }
+    // Old releases saved the centre of the three-row preview.
     public float BannerY { get; set; } = BannerRules.Default.Y;
 }
 
@@ -50,7 +52,6 @@ public sealed unsafe partial class Plugin
     private readonly List<Banner> effects = [], examples = [];
     private long bannerSequence;
     private readonly List<Banner> activeRows = [];
-    private float stackHeightUnits;
     private static readonly string[] BannerOrders = ["Default (arrival order)", "Shortest first", "Longest first"];
 
     private static readonly Comparison<Banner>[] BannerComparisons = Enumerable.Range(0,3)
@@ -76,7 +77,7 @@ public sealed unsafe partial class Plugin
     {
         if (CommandStyle.Button(Palette,"Position banners"))
         {
-            placement = new(config.BannerX,config.BannerY);
+            placement = new(config.BannerX,config.BannerTop ?? config.BannerY);
             previewScale = Math.Clamp(config.BannerScale,50,200);
             examples.Clear();
             positioning = true;
@@ -160,13 +161,12 @@ public sealed unsafe partial class Plugin
         if (inactive || player.ContentId != bannerPlayer)
         {
             effects.Clear();
-            stackHeightUnits = 0;
             nextScan = 0;
             bannerPlayer = player.ContentId;
             if (!positioning && inactive) return;
         }
         var now = Environment.TickCount64 / 1000d;
-        if (positioning && examples.Count == 0)
+        if ((positioning || config.BannerTop == null) && examples.Count == 0)
         {
             var sheet = data.GetExcelSheet<StatusRow>();
             foreach (uint id in new uint[]{18,202,14})
@@ -180,12 +180,24 @@ public sealed unsafe partial class Plugin
         }
         if (!positioning && now >= nextScan) { nextScan = now+.1; ScanBanners(now); }
         var list = positioning ? examples : effects;
-        if (list.Count == 0) { stackHeightUnits = 0; return; }
+        if (list.Count == 0) return;
         var timer = WorkSample.Start();
         var view = ImGui.GetMainViewport();
         var screen = view.WorkSize;
         if (screen.X < 100 || screen.Y < 100) return;
         var unit = Math.Min(Unit*Math.Clamp(positioning ? previewScale : config.BannerScale,50,200)/100f,screen.X/28);
+        if (config.BannerTop == null)
+        {
+            // Recover the old preview top once, independent of the current number of effects.
+            float previewHeight = 0;
+            foreach (var example in examples) previewHeight += BannerHeight(example,unit)+.35f*unit;
+            var migrated = BannerRules.FromCenter(new(config.BannerX,config.BannerY),screen,new(28*unit,previewHeight));
+            config.BannerTop = migrated.Y;
+            if (positioning) placement = migrated;
+            Save();
+        }
+        var anchor = positioning ? placement : new Vector2(config.BannerX,config.BannerTop.Value);
+        var top = BannerRules.Top(anchor,screen,new(28*unit,0));
         int limit = Math.Min(list.Count,positioning ? 3 : Math.Clamp(config.BannerLimit,1,10));
         float height = 0;
         int n = 0;
@@ -199,18 +211,15 @@ public sealed unsafe partial class Plugin
             b.Height = BannerHeight(b,unit);
             var occupied = b.Height+.35f*unit;
             b.Advance = occupied*(b.Removed == 0 ? 1 : BannerRules.Slot(now-b.Removed));
-            if (height+b.Advance > screen.Y && n > 0) break;
+            if (height+b.Advance > (positioning ? screen.Y : screen.Y-top.Y)+.01f && n > 0) break;
             height += b.Advance;
         }
-        // Keep the stack's top fixed as slots close. A fresh stack uses the saved centre.
-        stackHeightUnits = positioning ? 0 : Math.Max(stackHeightUnits,height/unit);
-        var size = new Vector2(28*unit,positioning ? height : Math.Min(screen.Y,stackHeightUnits*unit));
-        var anchor = positioning ? placement : new Vector2(config.BannerX,config.BannerY);
-        var center = BannerRules.Center(anchor,screen,size);
-        var origin = view.WorkPos+center-size*.5f;
+        var size = new Vector2(28*unit,height);
+        if (positioning) top = BannerRules.Top(anchor,screen,size);
+        var origin = view.WorkPos+top-new Vector2(size.X*.5f,0);
         if (positioning)
         {
-            EditBanners(origin,size,center,screen);
+            EditBanners(origin,size,top,screen);
             if (!positioning) return;
         }
         var draw = ImGui.GetBackgroundDrawList();
@@ -223,7 +232,7 @@ public sealed unsafe partial class Plugin
         }
         if (!positioning) activity.Record("Debuff banner frames",timer,true);
     }
-    private void EditBanners(Vector2 origin,Vector2 size,Vector2 center,Vector2 screen)
+    private void EditBanners(Vector2 origin,Vector2 size,Vector2 top,Vector2 screen)
     {
         using var style = new CommandStyle(Palette);
         var view = ImGui.GetMainViewport();
@@ -239,16 +248,16 @@ public sealed unsafe partial class Plugin
                 ImGui.InvisibleButton("##moveBanners",size);
                 if (ImGui.IsItemHovered() || ImGui.IsItemActive()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
                 if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
-                    placement = BannerRules.Center((center+ImGui.GetIO().MouseDelta)/screen,screen,size)/screen;
+                    placement = BannerRules.Top((top+ImGui.GetIO().MouseDelta)/screen,screen,size)/screen;
             }
         }
         finally { ImGui.End(); ImGui.PopStyleVar(); }
-        var bottom = center.Y < screen.Y*.5f;
+        var bottom = top.Y+size.Y*.5f < screen.Y*.5f;
         ImGui.SetNextWindowPos(view.WorkPos+new Vector2(screen.X*.5f,bottom ? screen.Y-Unit : Unit),
             ImGuiCond.Always,new Vector2(.5f,bottom ? 1 : 0));
         if (ImGui.Begin("##UtilityBeltPosition",flags | ImGuiWindowFlags.AlwaysAutoResize))
         {
-            ImGui.TextUnformatted("Drag the example banners to move them");
+            ImGui.TextUnformatted("Drag to position the first banner. Others stack below.");
             ImGui.SetNextItemWidth(Unit*11);
             ImGui.SliderInt("Scale",ref previewScale,50,200,"%d%%");
             previewScale = Math.Clamp(previewScale,50,200);
@@ -257,9 +266,9 @@ public sealed unsafe partial class Plugin
             ImGui.SameLine();
             if (CommandStyle.Button(Palette,"Lock position"))
             {
-                var saved = BannerRules.Center(placement,screen,size)/screen;
+                var saved = BannerRules.Top(placement,screen,size)/screen;
                 config.BannerX = saved.X;
-                config.BannerY = saved.Y;
+                config.BannerTop = saved.Y;
                 config.BannerScale = previewScale;
                 positioning = false;
                 Save();

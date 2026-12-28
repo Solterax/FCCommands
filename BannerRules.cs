@@ -12,6 +12,17 @@ internal static class BannerRules
         var edge = Vector2.Min(screen,size)*.5f;
         return Vector2.Clamp(anchor*screen,edge,screen-edge);
     }
+    // X is the horizontal centre. Y is the top edge of the first row.
+    internal static Vector2 Top(Vector2 anchor,Vector2 screen,Vector2 size)
+    {
+        if (!float.IsFinite(anchor.X) || !float.IsFinite(anchor.Y)) anchor = Default;
+        float half = Math.Min(size.X,screen.X)*.5f;
+        return Vector2.Clamp(anchor*screen,new(half,0),new(screen.X-half,Math.Max(0,screen.Y-size.Y)));
+    }
+
+    internal static Vector2 FromCenter(Vector2 legacy,Vector2 screen,Vector2 preview) =>
+        (Center(legacy,screen,preview)-new Vector2(0,preview.Y*.5f))/screen;
+
     internal static int Stacks(int maximum,int param) =>
         maximum > 1 && (param & 255) <= maximum ? param & 255 : 0;
     internal static bool Show(int category,float seconds,bool untimed) =>

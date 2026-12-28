@@ -37,6 +37,14 @@ foreach ($screen in $v::new(1280,720),$v::new(1920,1080),$v::new(3840,2160)) {
         foreach ($anchor in $v::Zero,$v::One,$v::new(-1,5),$t::Default,$v::new(.33,.51)) {
             $half=$v::new(28,10.77)*[single](8.5*$scale)
             $c=$t::Center($anchor,$screen,$half*[single]2)
+            $size=$half*[single]2
+            $saved=$t::FromCenter($anchor,$screen,$size)
+            $preview=$t::Top($saved,$screen,$size)
+            if ([Math]::Abs($preview.Y-($c.Y-$half.Y)) -gt .01) {throw 'Legacy top moved'}
+            foreach ($rows in 1,2,3) {
+                $live=$t::Top($saved,$screen,$v::new($size.X,$size.Y*$rows/3))
+                if ($v::Distance($live,$preview) -gt .01) {throw 'First row shifted'}
+            }
             if ($c.X -lt $half.X -or $c.Y -lt $half.Y -or $c.X -gt ($screen-$half).X -or $c.Y -gt ($screen-$half).Y) {throw 'edge clamp'}
             if ($v::Distance($c*[single]2,$t::Center($c/$screen,$screen*[single]2,$half*[single]2)) -gt .01) {throw 'position'}
         }
