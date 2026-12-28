@@ -7,6 +7,34 @@ namespace FCCommands;
 
 public sealed unsafe partial class Plugin
 {
+    private readonly Dalamud.Plugin.Ipc.ICallGateProvider<uint, int, uint, int> bulkBuyLimit;
+
+    // Consumers can only query the limit we actually applied to this live gil shop row.
+    private int GetBulkBuyLimit(uint addonId, int row, uint itemId)
+    {
+        if (!framework.IsInFrameworkUpdateThread || !config.ShopTools || dismissed ||
+            maximumHook?.IsEnabled != true || player.ContentId == 0 || row < 0 ||
+            Visible("ShopExchangeItem") != null) return 99;
+        var addon = Visible("Shop");
+        if (addon == null || !addon->IsReady || addon->Id != addonId || editedShop != (nint)addon ||
+            row >= RowCount(addon)) return 99;
+        var shop = GilShop(addon);
+        int index = shop->VisibleItems[row];
+        if (index < 0 || index >= shop->ItemsCount || index >= shop->Items.Length ||
+            shop->Items[index].ItemId != itemId || shop->Items[index].PriceBuy <= 0 ||
+            shop->Items[index].IsUnique || shop->Items[index].IsHQ) return 99;
+        var node = addon->GetNodeById(16);
+        var list = node == null ? null : node->GetAsAtkComponentList();
+        if (list == null || list->ItemRendererList == null || row >= list->ListLength || list->ListLength > 1000)
+            return 99;
+        var renderer = list->GetItemRenderer(row);
+        var field = renderer == null ? null : renderer->GetNodeById(4);
+        var input = field == null ? null : field->GetAsAtkComponentNumericInput();
+        if (input == null || input->Digits < 3 || !quantityEdits.TryGetValue((nint)input, out var edit) ||
+            edit.Row != row || input->Data.Max != edit.Max) return 99;
+        return Purchase.RefreshLimit(99, edit.Max, edit.ItemId, itemId);
+    }
+
     // Shop.uld: list 16 uses renderer 1016, whose fourth node is numeric input 1007.
     // The buyback list (17) and sell prompts are separate controls.
     private readonly Dictionary<nint, QuantityEdit> quantityEdits = [];

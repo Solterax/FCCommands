@@ -77,6 +77,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PostRequestedUpdate,"FriendList",RefreshFriendFilter);
         if (config.FriendSearch) SetFriendSearch(true);
         SyncSceneHooks();
+        bulkBuyLimit = pi.GetIpcProvider<uint, int, uint, int>("UtilityBelt.BulkBuyLimit");
+        bulkBuyLimit.RegisterFunc(GetBulkBuyLimit);
     }
 
     private static readonly Dictionary<string,string> descriptions = new()
@@ -631,6 +633,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        bulkBuyLimit.UnregisterFunc();
         DisposeSceneHooks();
         addonLifecycle.UnregisterListener(RefreshFriendFilter);
         ClearFriendFilter();
