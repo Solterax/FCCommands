@@ -15,6 +15,17 @@ internal static class BannerRules
         maximum > 1 && (param & 255) <= maximum ? param & 255 : 0;
     internal static bool Show(int category,float seconds,bool untimed) =>
         category == 2 && float.IsFinite(seconds) && (seconds > 0 || untimed);
+    // The client supplies remaining time. Keep the original span until the
+    // expiration moves forward, allowing for small differences between frames.
+    internal static double Span(double previousEnd,double duration,double end,double now)
+    {
+        if (end <= now) return 0;
+        if (duration <= 0 || previousEnd <= now || end > previousEnd + .15) return end-now;
+        return Math.Max(duration,end-now);
+    }
+    internal static float Fraction(double remaining,double duration) =>
+        duration > 0 ? (float)Math.Clamp(remaining/duration,0,1) : 0;
+
     internal static string Timer(int seconds) => seconds switch
     {
         <= 0 => "",

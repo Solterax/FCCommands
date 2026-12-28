@@ -30,7 +30,7 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 ## Debuff Banners
 
-In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
+In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. The bottom sparkle moves right to left as each timer runs down. The line starts full when a debuff is first seen or refreshed. Untimed effects have no moving timer. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
 
 ## NPC shops
 

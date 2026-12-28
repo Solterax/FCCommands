@@ -5,6 +5,10 @@ Add-Type -TypeDefinition ("using System;" + [Environment]::NewLine + $source.Rep
 $t=[FCCommands.BannerRules]
 if (!$t::Show(2,5,$false) -or $t::Show(1,5,$true) -or $t::Show(2,0,$false) -or !$t::Show(2,0,$true)) {throw 'filter'}
 if ($t::Stacks(8,258) -ne 2 -or $t::Stacks(0,42) -ne 0 -or $t::Timer(61) -ne '1:01') {throw 'stacks or timers'}
+$duration=$t::Span(0,0,115,100)
+if ($duration -ne 15 -or $t::Span(115,15,115.03,105) -ne 15 -or $t::Span(115,15,120,110) -ne 10) {throw 'initial, jitter or refresh'}
+if ($t::Fraction(15,15) -ne 1 -or $t::Fraction(7.5,15) -ne .5 -or $t::Fraction(-1,15) -ne 0 -or $t::Fraction(1,0) -ne 0) {throw 'timer travel'}
+if ($t::Fraction(5,15) -ge $t::Fraction(5,10) -or $t::Span(115,15,0,110) -ne 0) {throw 'independent and untimed effects'}
 $v=[Numerics.Vector2]
 foreach ($screen in $v::new(1280,720),$v::new(1920,1080),$v::new(3840,2160)) {
     foreach ($scale in .5,1,2) {

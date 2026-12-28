@@ -26,7 +26,8 @@ public sealed unsafe partial class Plugin
         public readonly int Maximum = row.MaxStacks;
         public readonly bool Movement = row.LockMovement || row.RowId is 14 or 240;
         public readonly double Born = now;
-        public double End, Removed;
+        public double End, Removed, Duration, ScanEnd;
+        public float Remaining;
         public int Count, Seconds = -1;
         public float Height, Advance;
         public string Clock = "", Title = row.Name.ExtractText();
@@ -59,6 +60,7 @@ public sealed unsafe partial class Plugin
         Slider("Maximum banners",config.BannerLimit,1,10,v => config.BannerLimit = v);
         Option("Show descriptions",config.BannerDetails,v => config.BannerDetails = v);
         Option("Show sparkles",config.BannerGlints,v => config.BannerGlints = v);
+        Tooltip("A sparkle follows each countdown from right to left. The timer line remains visible when sparkles are off.");
         Option("Include untimed debuffs",config.UntimedBanners,v => config.UntimedBanners = v);
     }
 
@@ -83,15 +85,20 @@ public sealed unsafe partial class Plugin
             }
             var end = status.RemainingTime > 0 ? now + status.RemainingTime : 0;
             var count = BannerRules.Stacks(current.Maximum,status.Param);
-            if (!current.Seen || end > current.End) current.End = end;
+            if (!current.Seen || end > current.ScanEnd) current.ScanEnd = end;
             current.Update(current.Seen ? Math.Max(count,current.Count) : count,current.Seconds);
             current.Seen = true;
-            current.Removed = 0;
         }
         for (int i=effects.Count-1;i>=0;i--)
         {
             var b = effects[i];
-            if (!b.Seen && b.Removed == 0) b.Removed = now;
+            if (b.Seen)
+            {
+                b.Duration = BannerRules.Span(b.End,b.Removed == 0 ? b.Duration : 0,b.ScanEnd,now);
+                b.End = b.ScanEnd;
+                b.Removed = 0;
+            }
+            else if (b.Removed == 0) b.Removed = now;
             if (b.Removed > 0 && now-b.Removed >= .24) effects.RemoveAt(i);
         }
         if (effects.Count != 0) activity.Record("Debuff scans",sample,true);
@@ -128,8 +135,11 @@ public sealed unsafe partial class Plugin
         for (; n < limit; n++)
         {
             var b = list[n];
-            if (positioning) b.Update(n == 1 ? 2 : 0,15-2*n-(int)((now-b.Born)%11));
-            else b.Update(b.Count,b.End > 0 ? Math.Max(1,(int)Math.Ceiling(b.End-now)) : 0);
+            if (positioning) b.Duration = 15-2*n;
+            double remaining = positioning ? b.Duration-(now-b.Born)%b.Duration : b.End-now;
+            b.Remaining = BannerRules.Fraction(remaining,b.Duration);
+            b.Update(positioning ? (n == 1 ? 2 : 0) : b.Count,
+                b.Duration > 0 ? Math.Max(1,(int)Math.Ceiling(remaining)) : 0);
             float detail = config.BannerDetails && b.Detail.Length > 0 ?
                 ImGui.CalcTextSize(b.Detail,false,22*Unit/.79f).Y/Unit*.79f : 0;
             b.Height = (detail > 0 ? 2.45f+detail : 2.2f)*unit;
@@ -221,30 +231,53 @@ public sealed unsafe partial class Plugin
             draw.AddRectFilledMultiColor(pos+new Vector2(left,y),pos+new Vector2(right,y+depth),a,z,z,a);
         var bright = theme[Tone.Controls];
         float sweep = 1-(1-enter)*(1-enter);
-        draw.PushClipRect(pos,pos+new Vector2(width*sweep,h),true);
+        draw.PushClipRect(pos-new Vector2(0,.35f*s),pos+new Vector2(width*sweep,h+.35f*s),true);
         try
         {
             Band(0,s*2,0,h,Ink(accent,0),Ink(accent,.68f));
             Band(s*2,s*9,0,h,Ink(accent,.68f),Ink(shade,.89f));
             Band(s*9,s*22,0,h,Ink(shade,.89f),Ink(shade,.82f));
             Band(s*22,width,0,h,Ink(shade,.82f),Ink(shade,0));
-            for (int edge=0;edge<2;edge++)
+            Band(0,width*.46f,0,1,Ink(bright,0),Ink(bright,.92f));
+            Band(width*.46f,width,0,1,Ink(bright,.92f),Ink(bright,0));
+            float y = h-1;
+            float end = width*(.07f+.86f*b.Remaining);
+            float line = Math.Max(1,s*.065f);
+            if (b.Duration > 0)
             {
-                float y = edge==0 ? 0 : h-1;
-                Band(0,width*.46f,y,1,Ink(bright,0),Ink(bright,.92f));
-                Band(width*.46f,width,y,1,Ink(bright,.92f),Ink(bright,0));
-                if (!config.BannerGlints) continue;
-                for (int k=0;k<5;k++)
+                Band(0,end*.6f,y,line,Ink(bright,0),Ink(bright,.72f));
+                Band(end*.6f,end,y,line,Ink(bright,.72f),Ink(bright,1));
+                Band(end,end+s*1.35f,y,line,Ink(bright,.95f),Ink(bright,0));
+            }
+            else
+            {
+                Band(0,width*.5f,y,line,Ink(bright,0),Ink(bright,.6f));
+                Band(width*.5f,width,y,line,Ink(bright,.6f),Ink(bright,0));
+            }
+            if (config.BannerGlints)
+            {
+                void Star(Vector2 p,float power)
                 {
-                    float t = age*(.17f+k*.024f)+k*.319f+edge*.43f+b.Id*.07f;
-                    t -= MathF.Floor(t);
-                    var p = pos+new Vector2(width*(.1f+.8f*t),y);
-                    float pulse = MathF.Pow(MathF.Abs(MathF.Sin(12*t+k)),5)*MathF.Sin(t*MathF.PI);
-                    draw.AddCircleFilled(p,s*.28f*pulse,Ink(bright,pulse*.18f));
-                    var ray = new Vector2(s*.22f*pulse,0);
-                    draw.AddLine(p-ray,p+ray,Ink(bright,pulse));
-                    ray = new(0,ray.X);
-                    draw.AddLine(p-ray,p+ray,Ink(bright,pulse));
+                    if (power < .04f) return;
+                    float radius = s*power;
+                    for (int j=4;j>0;j--)
+                        draw.AddCircleFilled(p,radius*.095f*j,Ink(bright,.22f/j),16);
+                    draw.AddLine(p-new Vector2(.42f*radius,0),p+new Vector2(.42f*radius,0),Ink(bright,power),line);
+                    draw.AddLine(p-new Vector2(0,.32f*radius),p+new Vector2(0,.32f*radius),Ink(bright,power),line);
+                    draw.AddCircleFilled(p,Math.Max(1,.11f*radius),Ink(bright,1),12);
+                }
+                Star(pos+new Vector2(width*.25f,0),.56f+.18f*MathF.Sin(age*4));
+                if (b.Duration > 0)
+                {
+                    var tip = pos+new Vector2(end,y);
+                    Star(tip,.87f+.12f*MathF.Sin(age*7));
+                    for (int k=0;k<4;k++)
+                    {
+                        float t = (age*1.4f+k*.25f)%1;
+                        float pulse = MathF.Sin(t*MathF.PI);
+                        Star(tip+new Vector2((k%2==0 ? 1 : -1)*(.35f+t*1.65f)*s,
+                            MathF.Sin(k*4+age*2)*s*.16f),.49f*pulse*pulse);
+                    }
                 }
             }
             var font = ImGui.GetFont();
