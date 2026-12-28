@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.6.2.0",
+    "AssemblyVersion": "2.7.0.0",
     "Description": "All tweaks start disabled on new installs. Use /utility or /utilitybelt to enable them. Enable Copy Item Name to copy plain names from item context menus. Better Command Input corrects slash command capitalization and full-width characters. Enable Bulk Buy in NPC shops to enter up to 999 in the normal gil shop quantity box. Use /resetin for reset countdowns and /itemuses Item for crafting and exchange uses. Right-click an inventory item and choose Item Uses then select Map to flag an exchange trader. Social contains Friends List Search and Free Company commands. Game includes draggable Debuff Banners with timers, stacks and descriptions. It highlights nearby quest targets and interactable items in search areas. It also offers Very Easy on retries and NPC emote skipping. NPC shops can accept temporary equipment warnings. Settings includes Performance, Appearance and Advanced. Advanced can reveal optional NPC turn and fade delay tweaks. Searches use English game data. Use /xlwhich /li to identify a command owner, /xlcommands Name to list commands and /xlrepo Name for the installation source. Use /xlfind Name for plugin settings and /xlpluginversion Name for the installed version. Use /xlcheck to preview updates and /xlupdate to install eligible plugin updates, including third-party plugins. Update Utility Belt separately with /xlplugins. Use /fcinvite First Last to send an invite, /fcaccept to join and run /li fc, and /fcsettings to manage leave permissions. Tick the checkbox and Ctrl-click Confirm to add a character. For allowed characters, /fcleave leaves automatically, including the final Yes.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Toggle commands, buy up to 999 in gil shops and find item uses.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.6.2/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.6.2/FCCommands-plugin.zip",
-    "LastUpdate": "1798453814",
-    "Changelog": "Sorted categories, tweaks and commands alphabetically. All and Enabled remain first and Settings remains last. Commands sort by name without the leading slash."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.7.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.7.0/FCCommands-plugin.zip",
+    "LastUpdate": "1798454074",
+    "Changelog": "Customise Debuff Banners with start and end colours and opacity. Set a shared gradient or search for individual debuffs, preview changes and reset either colour independently."
   }
 ]

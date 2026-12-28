@@ -32,6 +32,8 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. The bottom sparkle moves right to left as each timer runs down. The line starts full when a debuff is first seen or refreshed. Untimed effects have no moving timer. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
 
+Under **Banner gradients**, choose **All banners** or search for a debuff. Start controls the left colour and End controls the right. Each supports opacity. Preview the result and select **Save gradient** before switching selections. Individual colours override the shared gradient. Reset one end to inherit it, or use Default and save to clear both overrides. Effects sharing the same display name use the same gradient.
+
 ## NPC shops
 
 Open **NPC shops** in `/utility` and enable **Bulk Buy**. Enter up to 999 directly in an eligible gil shop's quantity box. Use the native + and - buttons to adjust the quantity by one. Check the quantity and cost before selecting the item if you enabled automatic purchase confirmations. For example, 999 Mineral Water at 4 gil each costs 3,996 gil. No shopping overlay opens.

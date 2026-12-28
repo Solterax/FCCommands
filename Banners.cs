@@ -56,6 +56,7 @@ public sealed unsafe partial class Plugin
             positioning = true;
         }
         Tooltip("Drag and resize example banners, even while the tweak is off.");
+        GradientOptions();
         Slider("Scale (%)",config.BannerScale,50,200,v => config.BannerScale = v);
         Slider("Maximum banners",config.BannerLimit,1,10,v => config.BannerLimit = v);
         Option("Show descriptions",config.BannerDetails,v => config.BannerDetails = v);
@@ -140,9 +141,7 @@ public sealed unsafe partial class Plugin
             b.Remaining = BannerRules.Fraction(remaining,b.Duration);
             b.Update(positioning ? (n == 1 ? 2 : 0) : b.Count,
                 b.Duration > 0 ? Math.Max(1,(int)Math.Ceiling(remaining)) : 0);
-            float detail = config.BannerDetails && b.Detail.Length > 0 ?
-                ImGui.CalcTextSize(b.Detail,false,22*Unit/.79f).Y/Unit*.79f : 0;
-            b.Height = (detail > 0 ? 2.45f+detail : 2.2f)*unit;
+            b.Height = BannerHeight(b,unit);
             var occupied = b.Height+.35f*unit;
             if (height+occupied > screen.Y && n > 0) break;
             float weight = positioning ? 1 : b.Removed == 0 ? Math.Clamp((float)(now-b.Born)/.24f,0,1)
@@ -214,7 +213,14 @@ public sealed unsafe partial class Plugin
         ImGui.End();
     }
 
-    private void PaintBanner(ImDrawListPtr draw,Banner b,Vector2 pos,float s,double now)
+    private float BannerHeight(Banner b,float unit)
+    {
+        float detail = config.BannerDetails && b.Detail.Length > 0 ?
+            ImGui.CalcTextSize(b.Detail,false,22*Unit/.79f).Y/Unit*.79f : 0;
+        return (detail > 0 ? 2.45f+detail : 2.2f)*unit;
+    }
+
+    private void PaintBanner(ImDrawListPtr draw,Banner b,Vector2 pos,float s,double now,BannerGradient? preview = null)
     {
         float age = (float)(now-b.Born);
         float enter = Math.Clamp(age/.28f,0,1);
@@ -223,9 +229,9 @@ public sealed unsafe partial class Plugin
         float width = 28*s;
         float h = b.Height;
         var theme = Palette;
-        var accent = b.Maximum > 1 ? Vector4.Lerp(theme[Tone.Start],theme[Tone.Half],.52f)
-            : b.Movement ? theme[Tone.Hover] : theme[Tone.Start];
-        var shade = Vector4.Lerp(theme[Tone.Surface],accent,.21f);
+        var gradient = preview ?? config.BannerGradients.GetValueOrDefault(b.Name)
+            .Over(config.BannerGradients.GetValueOrDefault(""));
+        var (accent,shade) = BannerColours(b,gradient);
         uint Ink(Vector4 c,float opacity) { c.W *= alpha*opacity; return ImGui.GetColorU32(c); }
         void Band(float left,float right,float y,float depth,uint a,uint z) =>
             draw.AddRectFilledMultiColor(pos+new Vector2(left,y),pos+new Vector2(right,y+depth),a,z,z,a);
@@ -234,10 +240,15 @@ public sealed unsafe partial class Plugin
         draw.PushClipRect(pos-new Vector2(0,.35f*s),pos+new Vector2(width*sweep,h+.35f*s),true);
         try
         {
-            Band(0,s*2,0,h,Ink(accent,0),Ink(accent,.68f));
-            Band(s*2,s*9,0,h,Ink(accent,.68f),Ink(shade,.89f));
-            Band(s*9,s*22,0,h,Ink(shade,.89f),Ink(shade,.82f));
-            Band(s*22,width,0,h,Ink(shade,.82f),Ink(shade,0));
+            Band(0,s*2,0,h,Ink(accent,0),Ink(accent,1));
+            if (gradient == default)
+            {
+                // Preserve the theme's original stronger shading behind the text.
+                Band(s*2,s*9,0,h,Ink(accent,1),Ink(shade,.89f/.82f));
+                Band(s*9,s*22,0,h,Ink(shade,.89f/.82f),Ink(shade,1));
+            }
+            else Band(s*2,s*22,0,h,Ink(accent,1),Ink(shade,1));
+            Band(s*22,width,0,h,Ink(shade,1),Ink(shade,0));
             Band(0,width*.46f,0,1,Ink(bright,0),Ink(bright,.92f));
             Band(width*.46f,width,0,1,Ink(bright,.92f),Ink(bright,0));
             float y = h-1;

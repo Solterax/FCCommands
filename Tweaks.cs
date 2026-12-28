@@ -106,7 +106,7 @@ public sealed unsafe partial class Plugin
     private static string HoverDescription(string key) => key switch
     {
         "friends" => "Filter the Friends List by character name and home world.",
-        "banners" => "Show your debuffs with sparkling countdown lines, stacks and descriptions. Drag the examples to position them.",
+        "banners" => "Show your debuffs with sparkling countdown lines, stacks and descriptions. Customise gradients and drag examples to position them.",
         "objectives" => "Highlight nearby quest targets, including interactable items inside search areas.",
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
         "purchase" => "Automatically click OK on verified English NPC gil purchases, including Bulk Buy. This spends gil.",
