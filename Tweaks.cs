@@ -95,7 +95,7 @@ public sealed unsafe partial class Plugin
         finally { ImGui.EndTabBar(); }
     }
 
-    private static readonly string[] Categories = ["All", "Enabled", "NPC shops", "Game", "Social", "Plugin lookup", "Plugin updates", "Settings"];
+    private static readonly string[] Categories = ["All", "Enabled", "Game", "NPC shops", "Plugin lookup", "Plugin updates", "Social", "Settings"];
     private void TweakList(string category)
     {
         ImGui.BeginChild("rows" + category, System.Numerics.Vector2.Zero);
@@ -156,32 +156,16 @@ public sealed unsafe partial class Plugin
         bool Match(string title, string text, bool enabled) =>
             (category == "All" || category == title || (category == "Enabled" && enabled)) &&
             (query.Length == 0 || (title+" "+text).Contains(query,StringComparison.OrdinalIgnoreCase));
-        var showBulk = Match("NPC shops","Bulk Buy "+HoverDescription("shop"),config.ShopTools);
-        var showWarnings = Match("NPC shops","Skip Job and Level Mismatch Warnings "+HoverDescription("mismatch"),config.Mismatch);
-        var showPurchase = Match("NPC shops","Skip NPC Purchase Confirmations "+HoverDescription("purchase"),config.SkipNpcPurchases);
-        if (category != "NPC shops" && (showBulk || showWarnings || showPurchase)) Heading("NPC shops");
-        if (showBulk)
+        string? lastGroup = null;
+        void BeginRow(string group)
         {
+            if (group != lastGroup && category != group) Heading(group);
+            lastGroup = group;
             count++;
-            if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
-                Wrapped("Enter up to 999 or use + and - in the shop. The item’s stack limit still applies.");
-        }
-        if (showPurchase)
-        {
-            count++;
-            if (Row("purchase","Skip NPC Purchase Confirmations",config.SkipNpcPurchases,v => config.SkipNpcPurchases = v))
-                Wrapped("Spends gil without asking when the item, quantity and total match the shop. Market board and other currencies still require confirmation.");
-        }
-        if (showWarnings)
-        {
-            count++;
-            if (Row("mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v))
-                Wrapped("Ticks the purchase checkbox when shown and confirms the purchase. This can spend currency. Permanent restrictions still require confirmation.");
         }
         if (Match("Game","Better Command Input chat capitalization case full-width slash leading spaces",config.BetterCommandInput))
         {
-            count++;
-            Heading("Chat");
+            BeginRow("Game");
             if (Row("input","Better Command Input",config.BetterCommandInput,SetCommandInput))
             {
                 Wrapped("Correct capitalization and full-width characters in game and plugin commands. Arguments stay unchanged.");
@@ -191,8 +175,7 @@ public sealed unsafe partial class Plugin
         }
         if (Match("Game","Copy Item Name right-click context menu clipboard",config.CopyItemName))
         {
-            count++;
-            Heading("Items");
+            BeginRow("Game");
             if (Row("copy","Copy Item Name",config.CopyItemName,v => config.CopyItemName = v))
             {
                 Wrapped("Right-click an item to copy its name in your game language, without quality icons.");
@@ -202,7 +185,7 @@ public sealed unsafe partial class Plugin
         void Extra(string group, string key, string title, bool enabled, Action<bool> toggle, Action? options = null)
         {
             if (!Match(group,title+" "+HoverDescription(key),enabled)) return;
-            count++;
+            BeginRow(group);
             if (!Row(key,title,enabled,toggle)) return;
             Wrapped(HoverDescription(key));
             options?.Invoke();
@@ -215,29 +198,47 @@ public sealed unsafe partial class Plugin
             Option("Show distance",config.ObjectiveDistance,v => config.ObjectiveDistance = v);
             Option("Only tracked quests",config.TrackedOnly,v => config.TrackedOnly = v);
         });
-        Extra("Game","easy","Very Easy Solo Quest Battles",config.VeryEasy,v => config.VeryEasy = v);
+        Group("Game", "/itemuses","/resetin");
         Extra("Game","emotes","Skip NPC Emotes",config.SkipEmote,v => { config.SkipEmote = v; SyncSceneHooks(); });
         if (config.ShowCaution)
         {
             Extra("Game","fade","Skip NPC Fade Delays",config.SkipFade,v => { config.SkipFade = v; SyncSceneHooks(); });
             Extra("Game","turn","Skip NPC Turning and Gaze Delays",config.SkipTurn,v => { config.SkipTurn = v; SyncSceneHooks(); });
         }
-        Group("Game", "/itemuses","/resetin");
+        Extra("Game","easy","Very Easy Solo Quest Battles",config.VeryEasy,v => config.VeryEasy = v);
+        var showBulk = Match("NPC shops","Bulk Buy "+HoverDescription("shop"),config.ShopTools);
+        var showWarnings = Match("NPC shops","Skip Job and Level Mismatch Warnings "+HoverDescription("mismatch"),config.Mismatch);
+        var showPurchase = Match("NPC shops","Skip NPC Purchase Confirmations "+HoverDescription("purchase"),config.SkipNpcPurchases);
+        if (showBulk)
+        {
+            BeginRow("NPC shops");
+            if (Row("shop","Bulk Buy",config.ShopTools,v => config.ShopTools = v))
+                Wrapped("Enter up to 999 or use + and - in the shop. The item’s stack limit still applies.");
+        }
+        if (showWarnings)
+        {
+            BeginRow("NPC shops");
+            if (Row("mismatch","Skip Job and Level Mismatch Warnings",config.Mismatch,v => config.Mismatch = v))
+                Wrapped("Ticks the purchase checkbox when shown and confirms the purchase. This can spend currency. Permanent restrictions still require confirmation.");
+        }
+        if (showPurchase)
+        {
+            BeginRow("NPC shops");
+            if (Row("purchase","Skip NPC Purchase Confirmations",config.SkipNpcPurchases,v => config.SkipNpcPurchases = v))
+                Wrapped("Spends gil without asking when the item, quantity and total match the shop. Market board and other currencies still require confirmation.");
+        }
+        Group("Plugin lookup", "/xlcommands","/xlfind","/xlpluginversion","/xlrepo","/xlwhich");
+        Group("Plugin updates", "/xlcheck","/xlupdate");
+        Group("Social", "/fcaccept","/fcinvite","/fcleave");
         Extra("Social","friends","Friends List Search",config.FriendSearch,SetFriendSearch,() =>
             Wrapped("Type part of a name, a world or both. Clear the field to restore your selected group."));
-        Group("Social", "/fcinvite","/fcaccept","/fcleave");
-        Group("Plugin lookup", "/xlwhich","/xlcommands","/xlfind","/xlpluginversion","/xlrepo");
-        Group("Plugin updates", "/xlcheck","/xlupdate");
         if (count == 0) ImGui.TextDisabled("No matching tweaks.");
         void Group(string title, params string[] names)
         {
-            bool shown = false;
             foreach (var name in names)
             {
                 if (!Match(title,name+" "+descriptions[name]+(title == "Social" ? " Free Company" : ""),Enabled(name))) continue;
-                count++;
-                if (!shown) Heading(title);
-                shown = true;
+                BeginRow(title);
                 ImGui.PushID(name);
                 try
                 {

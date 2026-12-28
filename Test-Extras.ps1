@@ -50,3 +50,18 @@ foreach ($key in 'friends','banners','objectives','emotes','turn','fade','easy',
 }
 if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }
 'Friend, scene, retry, shop and hover checks passed'
+
+# Compare display order before filtering. Every filtered subset keeps this order.
+$display = foreach ($line in $rows.Split([char]10)) {
+    if ($line -match 'BeginRow\("([^"]+)"') { $section=$Matches[1] }
+    if ($line -match 'if \(Row\("[^"]+","([^"]+)"') { "$section|$($Matches[1])" }
+    if ($line -match 'Extra\("([^"]+)","[^"]+","([^"]+)"') { "$($Matches[1])|$($Matches[2])" }
+    if ($line -match 'Group\("([^"]+)",') {
+        $section=$Matches[1]
+        foreach ($command in [regex]::Matches($line,'"/([^"]+)"')) { "$section|$($command.Groups[1].Value)" }
+    }
+}
+if ($display.Count -lt 22 -or ($display -join ',') -ne (($display | Sort-Object) -join ',')) {
+    throw "Check alphabetical order of tweaks and commands: $display"
+}
+"$($display.Count) tweaks and commands in alphabetical order"
