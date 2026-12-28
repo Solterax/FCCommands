@@ -5,6 +5,16 @@ Add-Type -TypeDefinition ("using System;" + [Environment]::NewLine + $source.Rep
 $t=[FCCommands.BannerRules]
 if (!$t::Show(2,5,$false) -or $t::Show(1,5,$true) -or $t::Show(2,0,$false) -or !$t::Show(2,0,$true)) {throw 'filter'}
 if ($t::Stacks(8,258) -ne 2 -or $t::Stacks(0,42) -ne 0 -or $t::Timer(61) -ne '1:01') {throw 'stacks or timers'}
+foreach ($mode in 0,1,2) {
+    $items=@(@{id=1;end=130},@{id=2;end=0},@{id=3;end=110},@{id=4;end=110},@{id=5;end=150})
+    $expected=@('12345','34152','51342')[$mode]
+    $sorted=$items | Sort-Object {$t::OrderKey($mode,$_.end,$_.id,$_.id,$false)}
+    if (($sorted.id -join '') -ne $expected) {throw "Banner order $mode"}
+    $items[2].end=160
+    $first=($items | Sort-Object {$t::OrderKey($mode,$_.end,$_.id,$_.id,$false)} | Select-Object -First 1).id
+    if ($first -ne @(1,4,3)[$mode]) {throw "Refresh and limit $mode"}
+}
+"Arrival, shortest, longest, ties, untimed, refresh and limit passed"
 $duration=$t::Span(0,0,115,100)
 if ($duration -ne 15 -or $t::Span(115,15,115.03,105) -ne 15 -or $t::Span(115,15,120,110) -ne 10) {throw 'initial, jitter or refresh'}
 if ($t::Fraction(15,15) -ne 1 -or $t::Fraction(7.5,15) -ne .5 -or $t::Fraction(-1,15) -ne 0 -or $t::Fraction(1,0) -ne 0) {throw 'timer travel'}

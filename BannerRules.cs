@@ -26,6 +26,16 @@ internal static class BannerRules
     internal static float Fraction(double remaining,double duration) =>
         duration > 0 ? (float)Math.Clamp(remaining/duration,0,1) : 0;
 
+    // Comparing expiration timestamps is equivalent to comparing remaining
+    // times, without having to sort again between scans.
+    internal static (int Group,double Time,long Arrival,uint Id) OrderKey(
+        int order,double end,long arrival,uint id,bool removed)
+    {
+        if (order is not (1 or 2)) return (0,0,arrival,id);
+        int group = removed ? 2 : end > 0 ? 0 : 1;
+        return (group,order == 2 ? -end : end,arrival,id);
+    }
+
     internal static string Timer(int seconds) => seconds switch
     {
         <= 0 => "",

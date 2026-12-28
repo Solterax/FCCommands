@@ -14,6 +14,7 @@ public sealed partial class Config
     public bool BannerGlints { get; set; } = true;
     public bool UntimedBanners { get; set; }
     public int BannerScale { get; set; } = 100;
+    public int BannerOrder { get; set; }
     public int BannerLimit { get; set; } = 6;
     public float BannerX { get; set; } = BannerRules.Default.X;
     public float BannerY { get; set; } = BannerRules.Default.Y;
@@ -32,6 +33,7 @@ public sealed unsafe partial class Plugin
         public readonly string Detail = string.Join(" ",row.Description.ExtractText().Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
         public readonly int Maximum = row.MaxStacks;
         public readonly double Born = now;
+        public long Arrival;
         public double End, Removed, Duration, ScanEnd;
         public float Remaining;
         public int Count, Seconds = -1;
@@ -46,6 +48,21 @@ public sealed unsafe partial class Plugin
     }
 
     private readonly List<Banner> effects = [], examples = [];
+    private long bannerSequence;
+    private static readonly string[] BannerOrders = ["Default (arrival order)", "Shortest first", "Longest first"];
+
+    private static readonly Comparison<Banner>[] BannerComparisons = Enumerable.Range(0,3)
+        .Select<int,Comparison<Banner>>(order => (a,b) =>
+            BannerRules.OrderKey(order,a.End,a.Arrival,a.Id,a.Removed != 0)
+                .CompareTo(BannerRules.OrderKey(order,b.End,b.Arrival,b.Id,b.Removed != 0))).ToArray();
+
+    private void SortBanners(List<Banner> list)
+    {
+        if (list.Count < 2) return;
+        // Arrival also breaks ties when multiple statuses arrive in the same scan.
+        list.Sort(BannerComparisons[Math.Clamp(config.BannerOrder,0,BannerComparisons.Length-1)]);
+    }
+
     private bool positioning;
     private Vector2 placement;
     private int previewScale;
@@ -66,6 +83,23 @@ public sealed unsafe partial class Plugin
         Tooltip("Use the saved All banners gradient everywhere. Turn off to restore individual colours.");
         GradientOptions();
         Slider("Scale (%)",config.BannerScale,50,200,v => config.BannerScale = v);
+        int order = Math.Clamp(config.BannerOrder,0,BannerOrders.Length-1);
+        ImGui.SetNextItemWidth(Unit*14);
+        if (ImGui.BeginCombo("Order",BannerOrders[order]))
+        {
+            try
+            {
+                for (int i=0;i<BannerOrders.Length;i++)
+                {
+                    if (!ImGui.Selectable(BannerOrders[i],order == i)) continue;
+                    config.BannerOrder = i;
+                    nextScan = 0;
+                    Save();
+                }
+            }
+            finally { ImGui.EndCombo(); }
+        }
+        Tooltip("Sort by arrival or time remaining before applying the banner limit. Untimed effects come last when sorting by time.");
         Slider("Maximum banners",config.BannerLimit,1,10,v => config.BannerLimit = v);
         Option("Show debuff icons",config.BannerIcons,v => config.BannerIcons = v);
         Tooltip("Show the game's status icon before each debuff name.");
@@ -90,7 +124,7 @@ public sealed unsafe partial class Plugin
             foreach (var b in effects) if (b.Id == row.RowId) { current = b; break; }
             if (current == null)
             {
-                current = new(row,now);
+                current = new(row,now) { Arrival = ++bannerSequence };
                 if (current.Name.Length == 0) continue;
                 effects.Add(current);
             }
@@ -112,6 +146,7 @@ public sealed unsafe partial class Plugin
             else if (b.Removed == 0) b.Removed = now;
             if (b.Removed > 0 && now-b.Removed >= .24) effects.RemoveAt(i);
         }
+        SortBanners(effects);
         if (effects.Count != 0) activity.Record("Debuff scans",sample,true);
     }
 
@@ -130,7 +165,14 @@ public sealed unsafe partial class Plugin
         if (positioning && examples.Count == 0)
         {
             var sheet = data.GetExcelSheet<StatusRow>();
-            foreach (uint id in new uint[]{18,202,14}) examples.Add(new(sheet.GetRow(id),now));
+            foreach (uint id in new uint[]{18,202,14})
+                examples.Add(new(sheet.GetRow(id),now) { Duration = 15-2*examples.Count, Arrival = examples.Count });
+        }
+        if (positioning)
+        {
+            foreach (var b in examples)
+                b.End = b.Born + (1 + Math.Floor((now-b.Born)/b.Duration))*b.Duration;
+            SortBanners(examples);
         }
         if (!positioning && now >= nextScan) { nextScan = now+.1; ScanBanners(now); }
         var list = positioning ? examples : effects;
@@ -146,10 +188,9 @@ public sealed unsafe partial class Plugin
         for (; n < limit; n++)
         {
             var b = list[n];
-            if (positioning) b.Duration = 15-2*n;
-            double remaining = positioning ? b.Duration-(now-b.Born)%b.Duration : b.End-now;
+            double remaining = b.End-now;
             b.Remaining = BannerRules.Fraction(remaining,b.Duration);
-            b.Update(positioning ? (n == 1 ? 2 : 0) : b.Count,
+            b.Update(positioning ? (b.Id == 202 ? 2 : 0) : b.Count,
                 b.Duration > 0 ? Math.Max(1,(int)Math.Ceiling(remaining)) : 0);
             b.Height = BannerHeight(b,unit);
             var occupied = b.Height+.35f*unit;
