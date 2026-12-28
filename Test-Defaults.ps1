@@ -13,7 +13,7 @@ if (($active | Sort-Object) -join ',' -ne '/extracommands,/fcsettings,/utility,/
     $fresh.FriendSearch -or $fresh.Banners -or $fresh.Objectives -or $fresh.Mismatch -or $fresh.SkipNpcPurchases -or $fresh.VeryEasy -or
     $fresh.ShowCaution -or $fresh.SkipEmote -or $fresh.SkipFade -or $fresh.SkipTurn -or
     $fresh.CopyItemName -or $fresh.BetterCommandInput -or $fresh.TrimCommandSpaces -or $fresh.ShopTools) { throw 'Unexpected first install defaults' }
-if ($fresh.BannerGradients.Count) {throw 'Expected theme defaults'}
+if ($fresh.ForceBannerDefault -or !$fresh.BannerIcons -or $fresh.BannerGradients.Count) {throw 'Expected theme defaults'}
 [Reflection.Assembly]::LoadFrom("$env:DALAMUD_HOME/Newtonsoft.Json.dll") | Out-Null
 $settings = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BannerGradients":{"":{"Start":4294967295,"End":12345},"Poison":{"Start":0,"End":null}}}', $type)
 $json = [Newtonsoft.Json.JsonConvert]::SerializeObject($settings)
@@ -27,6 +27,23 @@ foreach ($c in [uint32]0,[uint32]::MaxValue,[uint32]4278255744) {
     if ($gradient.GetMethod('Pack',$flags).Invoke($null,@($rgba)) -ne $c) { throw 'RGBA round trip' }
 }
 "Gradient save, inheritance and RGBA checks passed"
+$palette = $asm.GetType('FCCommands.BannerPalette')
+$resolve = $palette.GetMethod('Resolve',$flags)
+$auto = $palette.GetMethod('Automatic',$flags)
+$blank = [Activator]::CreateInstance($gradient)
+$poison = $auto.Invoke($null,@([uint32]18))
+$heavy = $auto.Invoke($null,@([uint32]14))
+$vuln = $auto.Invoke($null,@([uint32]202))
+if ($poison.Start -eq $heavy.Start -or $heavy.Start -eq $vuln.Start) { throw 'Automatic colours' }
+$forced = $resolve.Invoke($null,@([uint32]18,$saved['Poison'],$saved[''],$true))
+$restored = $resolve.Invoke($null,@([uint32]18,$saved['Poison'],$saved[''],$false))
+if (!$forced.Equals($saved['']) -or !$restored.Equals($effective)) {throw 'Force and restore'}
+foreach ($force in $false,$true) {
+    $a=$resolve.Invoke($null,@([uint32]18,$blank,$blank,$force))
+    $b=$resolve.Invoke($null,@([uint32]14,$blank,$blank,$force))
+    if ($a.Equals($b) -ne $force) {throw 'Force without shared colours'}
+}
+"Automatic, forced and restored banner gradients passed"
 $existing = [Activator]::CreateInstance($type)
 $existing.ShopTools = $true
 $existing.Characters.Add(42,'Example')

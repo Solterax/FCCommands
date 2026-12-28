@@ -28,7 +28,18 @@ try {
     foreach($id in 18,202,14) {
         $row=$sheet.GetRow($id)
         if ($row.StatusCategory -ne 2 -or !$row.Icon -or !$row.Description.ExtractText() -or ($id -eq 202 -and $row.MaxStacks -lt 2)) {throw "Invalid sample $id"}
-        $row.Name.ExtractText()
+        $i=[int]$row.Icon
+        $path='ui/icon/{0:D6}/{1:D6}.tex' -f ($i-($i%1000)),$i
+        $tex=$g.GetFile[Lumina.Data.Files.TexFile]($path)
+        if (!$tex.Header.Width -or !$tex.Header.Height) {throw "Missing icon $path"}
+        foreach ($scale in .5,1,2) {
+            $s=17*$scale
+            foreach ($h in (2.2*$s),(3.24*$s)) {
+                $factor=[Math]::Min(1.7*$s/$tex.Header.Width,[Math]::Min(2.2*$s,$h-.45*$s)/$tex.Header.Height)
+                if (2.8*$s-$tex.Header.Width*$factor -lt 0 -or $tex.Header.Height*$factor -ge $h) {throw 'Icon outside banner'}
+            }
+        }
+        "$($row.Name.ExtractText()) icon $i checked"
     }
 } finally { $g.Dispose() }
 "Banner placement, scale, timers, stacks and status filters passed"

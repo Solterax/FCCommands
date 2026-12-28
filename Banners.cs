@@ -1,5 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Textures;
+using Dalamud.Plugin.Services;
 using StatusRow = Lumina.Excel.Sheets.Status;
 
 namespace FCCommands;
@@ -7,6 +9,7 @@ namespace FCCommands;
 public sealed partial class Config
 {
     public bool Banners { get; set; }
+    public bool BannerIcons { get; set; } = true;
     public bool BannerDetails { get; set; } = true;
     public bool BannerGlints { get; set; } = true;
     public bool UntimedBanners { get; set; }
@@ -18,13 +21,16 @@ public sealed partial class Config
 
 public sealed unsafe partial class Plugin
 {
+    private readonly ITextureProvider textures;
+
     private sealed class Banner(StatusRow row,double now)
     {
         public readonly uint Id = row.RowId;
+        public readonly uint Icon = row.Icon;
+        public ISharedImmediateTexture? Texture;
         public readonly string Name = row.Name.ExtractText();
         public readonly string Detail = string.Join(" ",row.Description.ExtractText().Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
         public readonly int Maximum = row.MaxStacks;
-        public readonly bool Movement = row.LockMovement || row.RowId is 14 or 240;
         public readonly double Born = now;
         public double End, Removed, Duration, ScanEnd;
         public float Remaining;
@@ -56,9 +62,13 @@ public sealed unsafe partial class Plugin
             positioning = true;
         }
         Tooltip("Drag and resize example banners, even while the tweak is off.");
+        Option("Force all debuffs to use my default",config.ForceBannerDefault,v => config.ForceBannerDefault = v);
+        Tooltip("Use the saved All banners gradient everywhere. Turn off to restore individual colours.");
         GradientOptions();
         Slider("Scale (%)",config.BannerScale,50,200,v => config.BannerScale = v);
         Slider("Maximum banners",config.BannerLimit,1,10,v => config.BannerLimit = v);
+        Option("Show debuff icons",config.BannerIcons,v => config.BannerIcons = v);
+        Tooltip("Show the game's status icon before each debuff name.");
         Option("Show descriptions",config.BannerDetails,v => config.BannerDetails = v);
         Option("Show sparkles",config.BannerGlints,v => config.BannerGlints = v);
         Tooltip("A sparkle follows each countdown from right to left. The timer line remains visible when sparkles are off.");
@@ -229,9 +239,9 @@ public sealed unsafe partial class Plugin
         float width = 28*s;
         float h = b.Height;
         var theme = Palette;
-        var gradient = preview ?? config.BannerGradients.GetValueOrDefault(b.Name)
-            .Over(config.BannerGradients.GetValueOrDefault(""));
-        var (accent,shade) = BannerColours(b,gradient);
+        var gradient = preview ?? BannerPalette.Resolve(b.Id,config.BannerGradients.GetValueOrDefault(b.Name),
+            config.BannerGradients.GetValueOrDefault(""),config.ForceBannerDefault);
+        var (accent,shade) = BannerColours(gradient);
         uint Ink(Vector4 c,float opacity) { c.W *= alpha*opacity; return ImGui.GetColorU32(c); }
         void Band(float left,float right,float y,float depth,uint a,uint z) =>
             draw.AddRectFilledMultiColor(pos+new Vector2(left,y),pos+new Vector2(right,y+depth),a,z,z,a);
@@ -241,13 +251,7 @@ public sealed unsafe partial class Plugin
         try
         {
             Band(0,s*2,0,h,Ink(accent,0),Ink(accent,1));
-            if (gradient == default)
-            {
-                // Preserve the theme's original stronger shading behind the text.
-                Band(s*2,s*9,0,h,Ink(accent,1),Ink(shade,.89f/.82f));
-                Band(s*9,s*22,0,h,Ink(shade,.89f/.82f),Ink(shade,1));
-            }
-            else Band(s*2,s*22,0,h,Ink(accent,1),Ink(shade,1));
+            Band(s*2,s*22,0,h,Ink(accent,1),Ink(shade,1));
             Band(s*22,width,0,h,Ink(shade,1),Ink(shade,0));
             Band(0,width*.46f,0,1,Ink(bright,0),Ink(bright,.92f));
             Band(width*.46f,width,0,1,Ink(bright,.92f),Ink(bright,0));
@@ -289,6 +293,18 @@ public sealed unsafe partial class Plugin
                         Star(tip+new Vector2((k%2==0 ? 1 : -1)*(.35f+t*1.65f)*s,
                             MathF.Sin(k*4+age*2)*s*.16f),.49f*pulse*pulse);
                     }
+                }
+            }
+            // Reserve the existing left margin so loading a texture never shifts the label.
+            if (config.BannerIcons && b.Icon != 0)
+            {
+                b.Texture ??= textures.GetFromGameIcon(new GameIconLookup(b.Icon));
+                if (b.Texture.TryGetWrap(out var icon,out _) && icon.Width > 0 && icon.Height > 0)
+                {
+                    var size = new Vector2(icon.Width,icon.Height) *
+                        Math.Min(1.7f*s/icon.Width,Math.Min(2.2f*s,h-.45f*s)/icon.Height);
+                    var topLeft = pos+new Vector2(2.8f*s-size.X,(h-size.Y)*.5f);
+                    draw.AddImage(icon.Handle,topLeft,topLeft+size,Vector2.Zero,Vector2.One,Ink(Vector4.One,1));
                 }
             }
             var font = ImGui.GetFont();

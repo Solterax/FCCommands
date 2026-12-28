@@ -30,7 +30,9 @@ Open `/utility` and select **Game > Better Command Input**. This optional tweak 
 
 ## Debuff Banners
 
-In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. The bottom sparkle moves right to left as each timer runs down. The line starts full when a debuff is first seen or refreshed. Untimed effects have no moving timer. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
+In `/utility` open Game and expand Debuff Banners. Choose Position banners to drag a sample group, even when disabled. Default returns the examples to the right of centre. Lock position saves the group centre relative to your game window. The game’s status icon appears before each debuff name. Turn off **Show debuff icons** to hide it. The bottom sparkle moves right to left as each timer runs down. The line starts full when a debuff is first seen or refreshed. Untimed effects have no moving timer. Live banners ignore clicks and leave the native HUD intact. Timed negative statuses on your character appear in arrival order. You can also include untimed effects.
+
+Debuffs start with automatic colours based on their effect or icon. **Force all debuffs to use my default** applies the saved All banners gradient everywhere, using slate for unset colours. Switch it off to restore individual gradients. No overrides are deleted.
 
 Under **Banner gradients**, choose **All banners** or search for a debuff. Start controls the left colour and End controls the right. Each supports opacity. Preview the result and select **Save gradient** before switching selections. Individual colours override the shared gradient. Reset one end to inherit it, or use Default and save to clear both overrides. Effects sharing the same display name use the same gradient.
 

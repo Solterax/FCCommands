@@ -6,6 +6,7 @@ namespace FCCommands;
 
 public sealed partial class Config
 {
+    public bool ForceBannerDefault { get; set; }
     // Empty key sets the shared gradient. One name covers duplicate status rows.
     public Dictionary<string,BannerGradient> BannerGradients { get; set; } = [];
 }
@@ -30,17 +31,8 @@ public sealed unsafe partial class Plugin
     private BannerGradient gradientDraft;
     private Banner? gradientSample;
 
-    private (Vector4 Start,Vector4 End) BannerColours(Banner b,BannerGradient gradient)
-    {
-        var theme = Palette;
-        var accent = b.Maximum > 1 ? Vector4.Lerp(theme[Tone.Start],theme[Tone.Half],.52f)
-            : b.Movement ? theme[Tone.Hover] : theme[Tone.Start];
-        var shade = Vector4.Lerp(theme[Tone.Surface],accent,.21f);
-        accent.W = .68f;
-        shade.W = .82f;
-        return (gradient.Start is uint left ? BannerGradient.Colour(left) : accent,
-                gradient.End is uint right ? BannerGradient.Colour(right) : shade);
-    }
+    private static (Vector4 Start,Vector4 End) BannerColours(BannerGradient gradient) =>
+        (BannerGradient.Colour(gradient.Start!.Value),BannerGradient.Colour(gradient.End!.Value));
 
     private void GradientOptions()
     {
@@ -88,11 +80,18 @@ public sealed unsafe partial class Plugin
         }
         if (dirty) ImGui.EndDisabled();
         if (dirty) ImGui.TextDisabled("Save or cancel before switching banners.");
-        Wrapped(gradientKey.Length == 0 ? "Individual colours take priority. An asterisk marks customised debuffs." :
-            "Applies to all effects with this name. Reset a colour to inherit it from All banners.");
+        bool shared = gradientKey.Length == 0;
+        if (config.ForceBannerDefault)
+            Wrapped(shared ? "All banners use these colours. Unset colours use slate." :
+                "Preview only while forced. Turn off the override to show this debuff’s colours in game.");
+        else
+            Wrapped(shared ? "Unset colours follow the effect. Individual colours take priority. * marks customised debuffs." :
+                "Applies to all effects with this name. Reset a colour to inherit the shared or automatic colour.");
         var sample = gradientSample!;
-        var fallback = gradientKey.Length == 0 ? default : saved.GetValueOrDefault("");
-        var colours = BannerColours(sample,gradientDraft.Over(fallback));
+        BannerGradient Preview() => shared
+            ? BannerPalette.Resolve(sample.Id,default,gradientDraft,config.ForceBannerDefault)
+            : BannerPalette.Resolve(sample.Id,gradientDraft,saved.GetValueOrDefault(""),false);
+        var colours = BannerColours(Preview());
         void Picker(string label,Vector4 value,bool start)
         {
             ImGui.PushID(label);
@@ -123,7 +122,7 @@ public sealed unsafe partial class Plugin
         sample.Height = BannerHeight(sample,s);
         var pos = ImGui.GetCursorScreenPos()+new Vector2(0,.35f*s);
         ImGui.Dummy(new Vector2(28*s,sample.Height+.7f*s));
-        PaintBanner(ImGui.GetWindowDrawList(),sample,pos,s,now,gradientDraft.Over(fallback));
+        PaintBanner(ImGui.GetWindowDrawList(),sample,pos,s,now,Preview());
         if (CommandStyle.Button(Palette,"Save gradient"))
         {
             if (gradientDraft == default) saved.Remove(gradientKey);
