@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Collections.Generic;
 
 namespace FCCommands;
 
@@ -26,13 +27,33 @@ internal static class BannerRules
     internal static float Fraction(double remaining,double duration) =>
         duration > 0 ? (float)Math.Clamp(remaining/duration,0,1) : 0;
 
+    internal const double FadeSeconds = .18;
+    internal const double SlideSeconds = .20;
+    internal static float Fade(double elapsed) => (float)Math.Clamp(1-elapsed/FadeSeconds,0,1);
+    internal static float Slot(double elapsed)
+    {
+        float t = (float)Math.Clamp((elapsed-FadeSeconds)/SlideSeconds,0,1);
+        return 1-t*t*(3-2*t);
+    }
+
+    // Only reorder live rows. A disappearing row owns its slot until the slide finishes.
+    internal static void SortActive<T>(List<T> rows,List<T> scratch,Predicate<T> active,Comparison<T> compare)
+    {
+        scratch.Clear();
+        foreach (var row in rows) if (active(row)) scratch.Add(row);
+        scratch.Sort(compare);
+        for (int i=0,j=0;i<rows.Count;i++)
+            if (active(rows[i])) rows[i] = scratch[j++];
+        scratch.Clear();
+    }
+
     // Comparing expiration timestamps is equivalent to comparing remaining
     // times, without having to sort again between scans.
     internal static (int Group,double Time,long Arrival,uint Id) OrderKey(
-        int order,double end,long arrival,uint id,bool removed)
+        int order,double end,long arrival,uint id)
     {
         if (order is not (1 or 2)) return (0,0,arrival,id);
-        int group = removed ? 2 : end > 0 ? 0 : 1;
+        int group = end > 0 ? 0 : 1;
         return (group,order == 2 ? -end : end,arrival,id);
     }
 

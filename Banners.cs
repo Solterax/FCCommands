@@ -49,18 +49,21 @@ public sealed unsafe partial class Plugin
 
     private readonly List<Banner> effects = [], examples = [];
     private long bannerSequence;
+    private readonly List<Banner> activeRows = [];
+    private float stackHeightUnits;
     private static readonly string[] BannerOrders = ["Default (arrival order)", "Shortest first", "Longest first"];
 
     private static readonly Comparison<Banner>[] BannerComparisons = Enumerable.Range(0,3)
         .Select<int,Comparison<Banner>>(order => (a,b) =>
-            BannerRules.OrderKey(order,a.End,a.Arrival,a.Id,a.Removed != 0)
-                .CompareTo(BannerRules.OrderKey(order,b.End,b.Arrival,b.Id,b.Removed != 0))).ToArray();
+            BannerRules.OrderKey(order,a.End,a.Arrival,a.Id)
+                .CompareTo(BannerRules.OrderKey(order,b.End,b.Arrival,b.Id))).ToArray();
 
     private void SortBanners(List<Banner> list)
     {
         if (list.Count < 2) return;
         // Arrival also breaks ties when multiple statuses arrive in the same scan.
-        list.Sort(BannerComparisons[Math.Clamp(config.BannerOrder,0,BannerComparisons.Length-1)]);
+        BannerRules.SortActive(list,activeRows,static b => b.Removed == 0,
+            BannerComparisons[Math.Clamp(config.BannerOrder,0,BannerComparisons.Length-1)]);
     }
 
     private bool positioning;
@@ -144,7 +147,7 @@ public sealed unsafe partial class Plugin
                 b.Removed = 0;
             }
             else if (b.Removed == 0) b.Removed = now;
-            if (b.Removed > 0 && now-b.Removed >= .24) effects.RemoveAt(i);
+            if (b.Removed > 0 && now-b.Removed >= BannerRules.FadeSeconds + BannerRules.SlideSeconds) effects.RemoveAt(i);
         }
         SortBanners(effects);
         if (effects.Count != 0) activity.Record("Debuff scans",sample,true);
@@ -157,6 +160,7 @@ public sealed unsafe partial class Plugin
         if (inactive || player.ContentId != bannerPlayer)
         {
             effects.Clear();
+            stackHeightUnits = 0;
             nextScan = 0;
             bannerPlayer = player.ContentId;
             if (!positioning && inactive) return;
@@ -176,7 +180,7 @@ public sealed unsafe partial class Plugin
         }
         if (!positioning && now >= nextScan) { nextScan = now+.1; ScanBanners(now); }
         var list = positioning ? examples : effects;
-        if (list.Count == 0) return;
+        if (list.Count == 0) { stackHeightUnits = 0; return; }
         var timer = WorkSample.Start();
         var view = ImGui.GetMainViewport();
         var screen = view.WorkSize;
@@ -194,13 +198,13 @@ public sealed unsafe partial class Plugin
                 b.Duration > 0 ? Math.Max(1,(int)Math.Ceiling(remaining)) : 0);
             b.Height = BannerHeight(b,unit);
             var occupied = b.Height+.35f*unit;
-            if (height+occupied > screen.Y && n > 0) break;
-            float weight = positioning ? 1 : b.Removed == 0 ? Math.Clamp((float)(now-b.Born)/.24f,0,1)
-                : Math.Clamp(1-(float)(now-b.Removed)/.24f,0,1);
-            b.Advance = occupied*weight;
+            b.Advance = occupied*(b.Removed == 0 ? 1 : BannerRules.Slot(now-b.Removed));
+            if (height+b.Advance > screen.Y && n > 0) break;
             height += b.Advance;
         }
-        var size = new Vector2(28*unit,height);
+        // Keep the stack's top fixed as slots close. A fresh stack uses the saved centre.
+        stackHeightUnits = positioning ? 0 : Math.Max(stackHeightUnits,height/unit);
+        var size = new Vector2(28*unit,positioning ? height : Math.Min(screen.Y,stackHeightUnits*unit));
         var anchor = positioning ? placement : new Vector2(config.BannerX,config.BannerY);
         var center = BannerRules.Center(anchor,screen,size);
         var origin = view.WorkPos+center-size*.5f;
@@ -213,7 +217,8 @@ public sealed unsafe partial class Plugin
         for (int i=0;i<n;i++)
         {
             var b = list[i];
-            PaintBanner(draw,b,origin,unit,now);
+            if (b.Removed == 0 || now-b.Removed < BannerRules.FadeSeconds)
+                PaintBanner(draw,b,origin,unit,now);
             origin.Y += b.Advance;
         }
         if (!positioning) activity.Record("Debuff banner frames",timer,true);
@@ -275,7 +280,7 @@ public sealed unsafe partial class Plugin
     {
         float age = (float)(now-b.Born);
         float enter = Math.Clamp(age/.28f,0,1);
-        float fade = b.Removed == 0 ? 1 : Math.Clamp(1-(float)(now-b.Removed)/.24f,0,1);
+        float fade = b.Removed == 0 ? 1 : BannerRules.Fade(now-b.Removed);
         float alpha = enter*fade;
         float width = 28*s;
         float h = b.Height;
