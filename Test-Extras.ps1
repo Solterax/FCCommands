@@ -5,6 +5,12 @@ public static class ExtraTests
 {
     public static void Check()
     {
+        foreach (var key in new[]{"talk_bothhand","think","talk2","talk6","add_yes","spirit","talk_forefinger"})
+            Assert(ExtraRules.Gesture("event/event_"+key),key);
+        foreach (var key in new[]{"normal/walk","normal/idle","event/event_talk6_extra","facial/pose/satisfied","speak/shout_middle",""})
+            Assert(!ExtraRules.Gesture(key),key);
+        Assert(ExtraRules.RecentDialogue(true,1000),"same dialogue");
+        Assert(!ExtraRules.RecentDialogue(false,0) && !ExtraRules.RecentDialogue(true,4001),"changed NPC or stale line");
         static void Assert(bool ok,string reason) { if(!ok) throw new Exception(reason); }
         Assert(ExtraRules.MatchesFriend(["ean","omega"],"Jean Doe","Omega"),"combined search");
         Assert(ExtraRules.MatchesFriend(["OME"],"Jean Doe","Omega"),"world search");

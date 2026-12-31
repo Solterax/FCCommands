@@ -37,6 +37,21 @@ internal static class ExtraRules
         options.Length == 3 && expected.Length == 3 && expected.All(s => !string.IsNullOrWhiteSpace(s)) &&
         options.Select(s => s.Trim()).SequenceEqual(expected.Select(s => s.Trim()));
 
+    internal static bool RecentDialogue(bool sameActorsAndZone,long ageMs) =>
+        sameActorsAndZone && ageMs is >= 0 and <= 4000;
+
+    internal static bool Gesture(string key) => key is
+        "event/event_add_talk" or "event/event_add_yes" or "event/event_add_no" or "event/event_add_question" or
+        "event/event_talk1" or "event/event_talk2" or "event/event_talk3" or "event/event_talk4" or
+        "event/event_talk5" or "event/event_talk6" or "event/event_talk_angry" or "event/event_talk_forefinger" or
+        "event/event_talk_forefinger2" or "event/event_talk_demihuman" or "event/event_talk_big" or
+        "event/event_talk_big2" or "event/event_talk_entreat" or "event/event_talk_finger" or
+        "event/event_talk_onehand" or "event/event_talk_bothhand" or "event/event_talk_joke" or
+        "event/event_talk_no" or "event/event_talk_yes" or "event/event_talk01_mid" or
+        "event/event_think" or "event/event_think_pc" or "event/event_think_r_pc" or
+        "event/event_spirit" or "event/event_spirit_big" or "event/event_spirit2" or "event/event_spirit3" or
+        "event/event_bow" or "event/event_surprised" or "event/event_pointing_confirmation";
+
     internal static bool PlayerDialogue(bool enabled,bool local,bool npcScene,bool combat,bool allowedWait) =>
         enabled && local && npcScene && !combat && allowedWait;
 

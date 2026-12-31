@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
@@ -12,11 +11,8 @@ public sealed unsafe partial class Plugin
     // Only the actor-specific completion predicates, never the scene queue,
     // movement tasks, camera effects or player control flags.
     private delegate int WaitCheck(EventSceneTaskInterface* task, nint scene, GameObject* actor);
-    private delegate void EndEmote(EventSceneTaskInterface* task, nint scene, GameObject* actor);
     private readonly Dalamud.Plugin.Services.IPluginLog sceneLog;
-    private EndEmote? endEmote;
     private readonly Dictionary<EventSceneTaskType,Hook<WaitCheck>> sceneHooks = [];
-    private const string EmoteEnd = "4D 85 C0 74 0D 49 8B 00 49 8B C8 48 FF A0 90 05 00 00 C3";
     private const string EmoteWait = "40 53 48 83 EC 20 0F B7 41 20 49 8B D8 66 41 39 80 44 06 00 00 75 21 49 8D";
     private const string FadeWait = "F3 41 0F 10 88 20 23 00 00 0F 57 C0 0F 2E C8 7A 08 75 06 B8 01 00 00 00";
     private const string TurnWait = "40 53 48 83 EC 20 49 8B 00 49 8B C8 49 8B D8 FF 90 58 01 00 00 84 C0 75 0C 0F B6 C0 83 F0 01";
@@ -44,6 +40,10 @@ public sealed unsafe partial class Plugin
             }
         }
 
+        bool actions = config.SkipEmote || config.SkipPlayerAnimations;
+        Sync(EventSceneTaskType.WaitForAction,ActionWait,actions);
+        SyncDialogueActions(actions);
+
         bool Sync(EventSceneTaskType type, string signature, bool enabled)
         {
             if (!enabled)
@@ -55,8 +55,6 @@ public sealed unsafe partial class Plugin
             Hook<WaitCheck>? hook = null;
             try
             {
-                if (type == EventSceneTaskType.WaitForEmote)
-                    endEmote = Marshal.GetDelegateForFunctionPointer<EndEmote>(scanner.ScanText(EmoteEnd));
                 hook = interop.HookFromAddress<WaitCheck>(scanner.ScanText(signature), (task,scene,actor) =>
                 {
                     int result = hook!.Original(task,scene,actor);
@@ -109,6 +107,16 @@ public sealed unsafe partial class Plugin
         var scheduler = ScheduleManagement.Instance();
         var events = EventFramework.Instance();
         if (scheduler == null || events == null) return Reject("scene services unavailable");
+        if (conditions[ConditionFlag.InCombat]) return Reject("in combat");
+        if (type == EventSceneTaskType.WaitForAction)
+        {
+            // The matched predicate reads its requested timeline at task + 0x20.
+            ushort id = *(ushort*)((byte*)task + 0x20);
+            if (!gestures.Contains(id)) return Reject($"unrecognised action {id}");
+            if (!GestureActor((nint)actor,false,out bool player)) return Reject("no matching enabled dialogue actor");
+            RecordGesture(player,id,"action wait");
+            return true;
+        }
         bool local = (nint)actor == me.Address;
         bool eligible;
         if (local)
@@ -116,7 +124,8 @@ public sealed unsafe partial class Plugin
             if (!config.ShowCaution || !config.SkipPlayerAnimations) return Reject("player option disabled");
             var target = objects.SearchById(events->SceneGameObjectId.Id);
             eligible = ExtraRules.PlayerDialogue(config.SkipPlayerAnimations,local,
-                target?.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc,
+                target?.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc ||
+                (target == null && DialogueNpc(false) != 0),
                 conditions[ConditionFlag.InCombat],
                 type is EventSceneTaskType.WaitForEmote or EventSceneTaskType.WaitForTurn or EventSceneTaskType.WaitForLookAt);
             if (!eligible) return Reject(target == null ? "scene target unresolved" :
@@ -141,25 +150,17 @@ public sealed unsafe partial class Plugin
         {
             var queued = other.Value;
             if (queued != null && queued->Type is EventSceneTaskType.PrepareCutScene or EventSceneTaskType.PlayCutScene or
-                EventSceneTaskType.PostCutScene or EventSceneTaskType.PlayStaffRoll or EventSceneTaskType.WaitForCameraPan or
+                EventSceneTaskType.PostCutScene or EventSceneTaskType.InitializeScene or EventSceneTaskType.FinalizeScene or
+                EventSceneTaskType.PlayStaffRoll or EventSceneTaskType.WaitForCameraPan or
                 EventSceneTaskType.WaitForCameraDolly or EventSceneTaskType.WaitForCameraOrbit or EventSceneTaskType.WaitForCameraZoom or
                 EventSceneTaskType.WaitForCameraGyro) return Reject($"protected task {queued->Type}");
         }
         var timer = WorkSample.Start();
-        if (type == EventSceneTaskType.WaitForEmote)
-        {
-            if (endEmote == null) return Reject("emote end handler unavailable");
-            var character = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor;
-            ushort before = character->EmoteController.EmoteId;
-            endEmote(task,scene,actor);
-            sceneLog.Information("Dialogue emote end requested: {Actor} before={Before} after={After}",
-                label,before,character->EmoteController.EmoteId);
-        }
         activity.Record(local
-            ? type == EventSceneTaskType.WaitForEmote ? "Player dialogue emotes ended" : "Player dialogue turn and gaze waits skipped"
+            ? type == EventSceneTaskType.WaitForEmote ? "Player dialogue emote waits skipped" : "Player dialogue turn and gaze waits skipped"
             : type switch
         {
-            EventSceneTaskType.WaitForEmote => "NPC emotes ended",
+            EventSceneTaskType.WaitForEmote => "NPC emote waits skipped",
             EventSceneTaskType.WaitForTransparency => "NPC fade waits skipped",
             _ => "NPC turn and gaze waits skipped"
         },timer,true);
@@ -170,6 +171,7 @@ public sealed unsafe partial class Plugin
 
     private void DisposeSceneHooks()
     {
+        SyncDialogueActions(false);
         foreach (var hook in sceneHooks.Values) hook.Dispose();
         sceneHooks.Clear();
     }

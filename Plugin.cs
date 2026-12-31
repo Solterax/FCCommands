@@ -290,6 +290,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         activity.Tick();
         UpdateShopping();
         UpdateExtras();
+        TrackConversation();
         ObserveDialogue();
         if (joining is { } wait)
         {
