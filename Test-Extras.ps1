@@ -43,6 +43,8 @@ public static class ExtraTests
         foreach (var prompt in new[]{"","You will never be able to equip this item. Proceed with the transaction?","Purchase for gil?",current+" extra","Leave the free company?"})
             Assert(!ExtraRules.TemporaryWarning(prompt,current,alternate),"unrelated prompt");
         for (int mask=0;mask<32;mask++)
+            Assert(ExtraRules.PlayerDialogue((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==(mask==23),"player scope");
+        for (int mask=0;mask<32;mask++)
             Assert(ExtraRules.CanSkip((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==(mask==3),"scene guard");
     }
 }
@@ -50,7 +52,7 @@ public static class ExtraTests
 Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.Linq;" + [Environment]::NewLine + $source)
 [FCCommands.ExtraTests]::Check()
 $rows = Get-Content (Join-Path $PSScriptRoot Tweaks.cs) -Raw
-foreach ($key in 'friends','banners','objectives','emotes','turn','fade','easy','mismatch','purchase','shop') {
+foreach ($key in 'friends','banners','objectives','emotes','playerAnimations','turn','fade','easy','mismatch','purchase','shop') {
     if (!$rows.Contains('"' + $key + '" => "') -or !($rows.Contains('","' + $key + '","') -or $rows.Contains('Row("' + $key + '","'))) { throw "Missing row or hover description for $key" }
 }
 if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }

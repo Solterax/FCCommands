@@ -121,10 +121,10 @@ public sealed unsafe partial class Plugin
                         Option("Show tweaks that require extra caution", config.ShowCaution, enabled =>
                         {
                             config.ShowCaution = enabled;
-                            if (!enabled) config.SkipFade = config.SkipTurn = false;
+                            if (!enabled) config.SkipPlayerAnimations = config.SkipFade = config.SkipTurn = false;
                             SyncSceneHooks();
                         });
-                        Tooltip("Reveal NPC fade and turn waits in Game. Turning this off disables both tweaks.");
+                        Tooltip("Reveal NPC fade, turn and player dialogue tweaks in Game. Turning this off disables them.");
                         ImGui.TextColored(Palette[Tone.Remaining], "These tweaks can interrupt dialogue.");
                         Wrapped("Enable them individually in Game. Hiding them here also switches them off.");
                     }

@@ -42,15 +42,16 @@ internal sealed class Commands : IDisposable
             }
             catch (Exception ex)
             {
-                Report($"Could not finish ({ex.GetBaseException().GetType().Name}). Check /xlplugins.");
+                await Report($"Could not finish ({ex.GetBaseException().GetType().Name}). Check /xlplugins.");
             }
             finally { Interlocked.Exchange(ref busy, 0); }
         });
     }
 
-    private void Report(string message)
+    private Task Report(string message)
     {
-        if (!disposed) _ = framework.RunOnFrameworkThread(() =>
+        if (disposed) return Task.CompletedTask;
+        return framework.RunOnFrameworkThread(() =>
         {
             if (!disposed) chat.Print("[Utility Belt] " + message);
         });

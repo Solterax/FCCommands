@@ -20,7 +20,7 @@ internal static class Updater
         ?? throw new MissingMemberException(target.GetType().Name, name);
 
     internal static async Task Run(object manager, object config, string host, bool install,
-        Func<bool> stopped, Action<string> report)
+        Func<bool> stopped, Func<string,Task> report)
     {
         var type = manager.GetType();
         await (Task)type.GetMethod("ReloadAllReposAsync", Flags, Type.EmptyTypes)!.Invoke(manager, null)!;
@@ -28,7 +28,7 @@ internal static class Updater
         foreach (var repo in (IEnumerable)Read(manager, "Repos"))
             if ((bool)Read(repo, "IsEnabled") && Read(repo, "State").ToString() != "Success")
             {
-                report("Some repositories failed to refresh. Results may be incomplete.");
+                await report("Some repositories failed to refresh. Results may be incomplete.");
                 break;
             }
 
@@ -37,6 +37,7 @@ internal static class Updater
         var item = property.PropertyType.GetGenericArguments().Single();
         var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(item))!;
         var deferred = false;
+        var lines = new List<string>();
         foreach (var update in (IEnumerable)Read(manager, "UpdatablePlugins"))
         {
             var plugin = Read(update, "InstalledPlugin");
@@ -45,21 +46,30 @@ internal static class Updater
             var name = Read(plugin, "Name");
             if (string.Equals(Read(plugin, "InternalName").ToString(), host, StringComparison.OrdinalIgnoreCase))
             {
-                report($"{name} hosts these commands. Update it separately via /xlplugins.");
+                lines.Add($"{name} hosts these commands. Update it separately via /xlplugins.");
                 deferred = true;
                 continue;
             }
-            if (!install) report($"{name} -> {Read(update, "EffectiveVersion")}");
+            if (!install) lines.Add($"{name} -> {Read(update, "EffectiveVersion")}");
             list.Add(update);
         }
+        foreach (var line in lines)
+        {
+            if (stopped()) return;
+            await report(line);
+        }
+        if (stopped()) return;
         if (list.Count == 0)
         {
-            report(deferred ? "No other eligible updates." : "No eligible updates found.");
+            await report(deferred ? "No other eligible updates." : "No eligible updates found.");
             return;
         }
         if (!install)
         {
-            report($"{list.Count} available. Use /xlupdate to install.");
+            // Every line has reached the framework thread before the summary.
+            await Task.Delay(200);
+            if (stopped()) return;
+            await report($"{list.Count} available. Use /xlupdate to install.");
             return;
         }
 
@@ -71,7 +81,8 @@ internal static class Updater
             auto.Name == "autoUpdate" && auto.ParameterType == typeof(bool) &&
             progress.Name == "progress" && progress.HasDefaultValue);
         if (stopped()) return;
-        report($"Installing {list.Count} update(s)...");
+        await report($"Installing {list.Count} update(s)...");
+        if (stopped()) return;
         var task = (Task)method.Invoke(manager, [list, false, false, null])!;
         await task;
         var success = 0;
@@ -80,8 +91,8 @@ internal static class Updater
             var status = Read(result, "Status").ToString();
             var plugin = Read(result, "AffectedPlugin");
             if (status == "Success") success++;
-            report($"{Read(plugin, "Name")}: {status}");
+            await report($"{Read(plugin, "Name")}: {status}");
         }
-        report($"Updated {success} of {list.Count}." + (success == list.Count ? "" : " Check /xlplugins."));
+        await report($"Updated {success} of {list.Count}." + (success == list.Count ? "" : " Check /xlplugins."));
     }
 }

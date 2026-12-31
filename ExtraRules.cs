@@ -37,6 +37,9 @@ internal static class ExtraRules
         options.Length == 3 && expected.Length == 3 && expected.All(s => !string.IsNullOrWhiteSpace(s)) &&
         options.Select(s => s.Trim()).SequenceEqual(expected.Select(s => s.Trim()));
 
-    internal static bool CanSkip(bool npc, bool interaction, bool cinematic, bool loading, bool activeScene) =>
-        npc && interaction && !cinematic && !loading && !activeScene;
+    internal static bool PlayerDialogue(bool enabled,bool local,bool npcScene,bool combat,bool allowedWait) =>
+        enabled && local && npcScene && !combat && allowedWait;
+
+    internal static bool CanSkip(bool eligible, bool interaction, bool cinematic, bool loading, bool activeScene) =>
+        eligible && interaction && !cinematic && !loading && !activeScene;
 }

@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.9.3.0",
+    "AssemblyVersion": "2.10.0.0",
     "Description": "Open Utility Belt with /utility or /utilitybelt to choose your tweaks and commands.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Customise your HUD, shops and social tools.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.9.3/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.9.3/FCCommands-plugin.zip",
-    "LastUpdate": "1798726314",
-    "Changelog": "Shortened the installer listing. Only /utility and /utilitybelt appear by default. Other commands remain available inside Utility Belt."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.10.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.10.0/FCCommands-plugin.zip",
+    "LastUpdate": "1798760180",
+    "Changelog": "Added optional player emote, turn and gaze wait skipping in NPC dialogue under Game with advanced tweaks enabled. Dialogue skips are logged. /xlcheck now lists every update before the summary."
   }
 ]

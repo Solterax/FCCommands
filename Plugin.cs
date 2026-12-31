@@ -44,10 +44,11 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IObjectTable objects,
         IPlayerState player, IChatGui chat, IGameGui gui, IFramework framework, IDataManager data, IContextMenu contextMenu,
-        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IAddonLifecycle addonLifecycle, ITextureProvider textures)
+        IGameInteropProvider interop, IClientState client, ICondition conditions, ISigScanner scanner, IAddonLifecycle addonLifecycle, ITextureProvider textures, IPluginLog log)
     {
         this.pi = pi;
         this.textures = textures;
+        this.sceneLog = log;
         this.commands = commands;
         this.objects = objects;
         this.player = player;

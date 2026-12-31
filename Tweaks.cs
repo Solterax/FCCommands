@@ -115,6 +115,7 @@ public sealed unsafe partial class Plugin
         "purchase" => "Automatically click OK on verified English NPC gil purchases, including Bulk Buy. This spends gil.",
         "mismatch" => "Automatically confirm temporary job and level warnings in NPC shops. This can complete the purchase.",
         "emotes" => "End NPC emotes that hold up ordinary dialogue. Cinematics are excluded.",
+        "playerAnimations" => "End your dialogue emotes and skip turn and gaze waits when talking to NPCs. Excludes cinematics.",
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
         "turn" => "Stop waiting for NPC turns and gaze changes outside cinematics. Dialogue may overlap.",
         "copy" => "Copy the plain item name from its right-click menu.",
@@ -207,6 +208,8 @@ public sealed unsafe partial class Plugin
         {
             Extra("Game","fade","Skip NPC Fade Delays",config.SkipFade,v => { config.SkipFade = v; SyncSceneHooks(); });
             Extra("Game","turn","Skip NPC Turning and Gaze Delays",config.SkipTurn,v => { config.SkipTurn = v; SyncSceneHooks(); });
+            Extra("Game","playerAnimations","Skip Player Animations in NPC Dialogue",config.SkipPlayerAnimations,
+                v => { config.SkipPlayerAnimations = v; SyncSceneHooks(); });
         }
         Extra("Game","easy","Very Easy Solo Quest Battles",config.VeryEasy,v => config.VeryEasy = v);
         var showBulk = Match("NPC shops","Bulk Buy "+HoverDescription("shop"),config.ShopTools);

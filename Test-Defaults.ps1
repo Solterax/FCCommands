@@ -20,7 +20,7 @@ if (!$show.Invoke($legacy,@('/resetin')) -or $legacy.Disabled.Count) {throw 'Lis
 $active = @($commands.Keys | Where-Object { !$fresh.Disabled.Contains($_) })
 if (($active | Sort-Object) -join ',' -ne '/extracommands,/fcsettings,/utility,/utilitybelt' -or
     $fresh.FriendSearch -or $fresh.Banners -or $fresh.Objectives -or $fresh.Mismatch -or $fresh.SkipNpcPurchases -or $fresh.VeryEasy -or
-    $fresh.ShowCaution -or $fresh.SkipEmote -or $fresh.SkipFade -or $fresh.SkipTurn -or
+    $fresh.ShowCaution -or $fresh.SkipPlayerAnimations -or $fresh.SkipEmote -or $fresh.SkipFade -or $fresh.SkipTurn -or
     $fresh.CopyItemName -or $fresh.BetterCommandInput -or $fresh.TrimCommandSpaces -or $fresh.ShopTools) { throw 'Unexpected first install defaults' }
 if ($fresh.BannerBackgroundOpacity -ne 100 -or $fresh.BannerOpacity -ne 100 -or $fresh.BannerGlass -or $fresh.BannerBlur -ne 55 -or $fresh.BannerOrder -ne 0 -or $fresh.ForceBannerDefault -or !$fresh.BannerIcons -or $fresh.BannerGradients.Count) {throw 'Expected theme defaults'}
 [Reflection.Assembly]::LoadFrom("$env:DALAMUD_HOME/Newtonsoft.Json.dll") | Out-Null

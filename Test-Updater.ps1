@@ -15,7 +15,7 @@ public static class UpdateTests
     class Manager
     {
         public object[] Repos => [];
-        public List<Update> UpdatablePlugins => [
+        public List<Update> UpdatablePlugins { get; } = [
             new(new("FCCommands")), new(new("Dev", true)), new(new("Removed", false, true)),
             new(new("Disabled", false, false, false)), new(new("Normal"))];
         public int Refreshes;
@@ -38,13 +38,25 @@ public static class UpdateTests
             var m = new Manager();
             var messages = new List<string>();
             Updater.Run(m, new { UpdateDisabledPluginsOnManualUpdate = disabled }, "FCCommands",
-                install, () => stopped, messages.Add).GetAwaiter().GetResult();
+                install, () => stopped, text => { messages.Add(text); return Task.CompletedTask; }).GetAwaiter().GetResult();
             var expected = !install || stopped ? "" : disabled ? "Disabled,Normal" : "Normal";
             if (m.Refreshes != 1 || string.Join(",",m.Applied) != expected) throw new Exception("Selection");
             if (!install && !stopped && !messages.Contains("Normal -> 1.2")) throw new Exception("Preview");
         }
+        var four = new Manager();
+        four.UpdatablePlugins.Clear();
+        foreach (var name in new[]{"A","B","C","D"}) four.UpdatablePlugins.Add(new(new(name)));
+        var output = new List<string>();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var check = Updater.Run(four,new { UpdateDisabledPluginsOnManualUpdate=false },"FCCommands",false,
+            () => false,async text => { if (text=="C -> 1.2") await gate.Task; output.Add(text); });
+        if (output.Count != 2 || check.IsCompleted) throw new Exception("Unordered dispatch");
+        gate.SetResult(true);
+        check.GetAwaiter().GetResult();
+        if (!output.SequenceEqual(new[]{"A -> 1.2","B -> 1.2","C -> 1.2","D -> 1.2","4 available. Use /xlupdate to install."}))
+            throw new Exception("Summary was not last");
     }
 }
 "@)
 [XLUpdate.UpdateTests]::Run()
-"Eight simulated update checks passed"
+"Update checks and delayed four-item summary passed"

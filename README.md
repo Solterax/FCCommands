@@ -15,6 +15,7 @@ Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks 
 - **Game > Very Easy Solo Quest Battles** selects Very Easy once when the game presents all three options. Choose a different difficulty if desired and press Proceed yourself.
 - **NPC shops > Skip NPC Purchase Confirmations** is off by default. It clicks OK for English gil purchase prompts matching the active NPC shop item, quantity and total, including Bulk Buy. It works independently of mismatch warnings.
 - **NPC shops > Skip Job and Level Mismatch Warnings** checks the purchase box when shown and confirms temporary equipment warnings. This can spend currency. Permanent restrictions remain visible.
+- **Game > Skip Player Animations in NPC Dialogue** ends blocking local player emotes and skips turn and gaze waits during ordinary NPC interactions. Reveal it in Settings > Advanced. It excludes other players, combat, movement, fades and cinematics. Dialogue skips are logged by actor type, wait and territory in dalamud.log.
 - **Game > Skip NPC Emotes** ends blocking NPC emotes during ordinary interactions. It leaves cinematics and player emotes alone.
 - **Settings > Advanced** reveals two optional Game tweaks for NPC fade waits and turn or gaze waits. Hiding them disables both. They can cause overlapping dialogue. Switch them off if an interaction stalls.
 

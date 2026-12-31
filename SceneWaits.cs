@@ -13,6 +13,7 @@ public sealed unsafe partial class Plugin
     // movement tasks, camera effects or player control flags.
     private delegate int WaitCheck(EventSceneTaskInterface* task, nint scene, GameObject* actor);
     private delegate void EndEmote(EventSceneTaskInterface* task, nint scene, GameObject* actor);
+    private readonly Dalamud.Plugin.Services.IPluginLog sceneLog;
     private EndEmote? endEmote;
     private readonly Dictionary<EventSceneTaskType,Hook<WaitCheck>> sceneHooks = [];
     private const string EmoteEnd = "4D 85 C0 74 0D 49 8B 00 49 8B C8 48 FF A0 90 05 00 00 C3";
@@ -23,12 +24,25 @@ public sealed unsafe partial class Plugin
 
     private void SyncSceneHooks()
     {
-        if (!config.ShowCaution) config.SkipFade = config.SkipTurn = false;
-        config.SkipEmote = Sync(EventSceneTaskType.WaitForEmote,EmoteWait,config.SkipEmote);
+        if (!config.ShowCaution) config.SkipPlayerAnimations = config.SkipFade = config.SkipTurn = false;
+        // Player and NPC options share the same hooks, but each actor is gated separately.
+        bool player = config.SkipPlayerAnimations;
+        bool emote = Sync(EventSceneTaskType.WaitForEmote,EmoteWait,config.SkipEmote || player);
         config.SkipFade = Sync(EventSceneTaskType.WaitForTransparency,FadeWait,config.SkipFade);
-        config.SkipTurn = Sync(EventSceneTaskType.WaitForTurn,TurnWait,config.SkipTurn);
-        config.SkipTurn = Sync(EventSceneTaskType.WaitForLookAt,GazeWait,config.SkipTurn);
-        if (!config.SkipTurn) Sync(EventSceneTaskType.WaitForTurn,TurnWait,false);
+        bool turn = Sync(EventSceneTaskType.WaitForTurn,TurnWait,config.SkipTurn || player);
+        bool gaze = Sync(EventSceneTaskType.WaitForLookAt,GazeWait,turn);
+        config.SkipEmote &= emote;
+        config.SkipTurn &= turn && gaze;
+        config.SkipPlayerAnimations &= emote && turn && gaze;
+        if (!config.SkipPlayerAnimations)
+        {
+            if (!config.SkipEmote) Sync(EventSceneTaskType.WaitForEmote,EmoteWait,false);
+            if (!config.SkipTurn)
+            {
+                Sync(EventSceneTaskType.WaitForTurn,TurnWait,false);
+                Sync(EventSceneTaskType.WaitForLookAt,GazeWait,false);
+            }
+        }
 
         bool Sync(EventSceneTaskType type, string signature, bool enabled)
         {
@@ -65,11 +79,32 @@ public sealed unsafe partial class Plugin
 
     private bool ShortenWait(EventSceneTaskType type,EventSceneTaskInterface* task,nint scene,GameObject* actor)
     {
-        if (type != EventSceneTaskType.WaitForEmote && !config.ShowCaution) return false;
+        if (!framework.IsInFrameworkUpdateThread || objects.LocalPlayer is not { } me) return false;
         var scheduler = ScheduleManagement.Instance();
         var events = EventFramework.Instance();
-        if (scheduler == null || events == null || objects.LocalPlayer == null || !ExtraRules.CanSkip(
-            actor->ObjectKind == ObjectKind.EventNpc,
+        if (scheduler == null || events == null) return false;
+        bool local = (nint)actor == me.Address;
+        bool eligible;
+        if (local)
+        {
+            if (!config.ShowCaution || !config.SkipPlayerAnimations) return false;
+            var target = objects.SearchById(events->SceneGameObjectId.Id);
+            eligible = ExtraRules.PlayerDialogue(config.SkipPlayerAnimations,local,
+                target?.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc,
+                conditions[ConditionFlag.InCombat],
+                type is EventSceneTaskType.WaitForEmote or EventSceneTaskType.WaitForTurn or EventSceneTaskType.WaitForLookAt);
+        }
+        else
+        {
+            eligible = actor->ObjectKind == ObjectKind.EventNpc && (type switch
+            {
+                EventSceneTaskType.WaitForEmote => config.SkipEmote,
+                EventSceneTaskType.WaitForTransparency => config.ShowCaution && config.SkipFade,
+                EventSceneTaskType.WaitForTurn or EventSceneTaskType.WaitForLookAt => config.ShowCaution && config.SkipTurn,
+                _ => false
+            });
+        }
+        if (!ExtraRules.CanSkip(eligible,
             conditions[ConditionFlag.OccupiedInEvent] || conditions[ConditionFlag.OccupiedInQuestEvent],
             cinematic,loading,scheduler->IsCutScenePlaying())) return false;
         foreach (var other in events->EventSceneModule.TaskManager.Tasks)
@@ -86,12 +121,16 @@ public sealed unsafe partial class Plugin
             if (endEmote == null) return false;
             endEmote(task,scene,actor);
         }
-        activity.Record(type switch
+        activity.Record(local
+            ? type == EventSceneTaskType.WaitForEmote ? "Player dialogue emotes ended" : "Player dialogue turn and gaze waits skipped"
+            : type switch
         {
             EventSceneTaskType.WaitForEmote => "NPC emotes ended",
             EventSceneTaskType.WaitForTransparency => "NPC fade waits skipped",
             _ => "NPC turn and gaze waits skipped"
         },timer,true);
+        sceneLog.Information("Dialogue skip: {Actor} {Wait} in territory {Territory}",
+            local ? "local player" : "NPC", type, client.TerritoryType);
         return true;
     }
 

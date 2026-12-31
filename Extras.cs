@@ -17,6 +17,7 @@ public sealed partial class Config
     public bool Mismatch { get; set; }
     public bool VeryEasy { get; set; }
     public bool ShowCaution { get; set; }
+    public bool SkipPlayerAnimations { get; set; }
     public bool SkipEmote { get; set; }
     public bool SkipFade { get; set; }
     public bool SkipTurn { get; set; }
