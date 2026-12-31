@@ -37,6 +37,13 @@ public static class ActivityTest
             throw new Exception("Copy accounting");
         if (d.Snapshot(true).Sum.Runs != 28 || !d.Snapshot(true).Report("Test").Contains("Trader map"))
             throw new Exception("Duplicate deltas");
+        d.RecordCost("Retainer deposit",new Counter(1,1,2,7),"Water",42);
+        d.ResetSession();
+        if (d.Snapshot(false).Transfers.Count != 0 || !d.Snapshot(true).Report("Test").Contains("Retainer deposit · Water | 42"))
+            throw new Exception("Retainer transfer accounting");
+        d.Dispose();
+        using (var check = new ActivityHistory(dir))
+            if (check.Snapshot(true).Transfers.Values.Single() != 42) throw new Exception("Transfer checkpoint");
         File.WriteAllText(Path.Combine(dir,"activity-totals.json"),"invalid");
         using var failed = new ActivityHistory(dir);
         if (failed.Error == null) throw new Exception("Read error not surfaced");

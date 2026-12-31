@@ -72,6 +72,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.Draw += Draw;
+        addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PreHide,RetainerAddons,TransferWindowClosing);
+        addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PreFinalize,RetainerAddons,TransferWindowClosing);
         framework.Update += Update;
         if (config.BetterCommandInput) SetCommandInput(true);
         addonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PreRequestedUpdate,"FriendList",RefreshFriendFilter);
@@ -288,6 +290,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Update(IFramework _)
     {
         activity.Tick();
+        UpdateTransfer();
         UpdateShopping();
         UpdateExtras();
         TrackConversation();
@@ -637,6 +640,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     public void Dispose()
     {
         bulkBuyLimit.UnregisterFunc();
+        addonLifecycle.UnregisterListener(TransferWindowClosing);
+        transfer = null;
         DisposeSceneHooks();
         addonLifecycle.UnregisterListener(RefreshFriendFilter);
         ClearFriendFilter();

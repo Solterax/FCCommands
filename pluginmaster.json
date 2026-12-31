@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.11.0.0",
+    "AssemblyVersion": "2.12.0.0",
     "Description": "Open Utility Belt with /utility or /utilitybelt to choose your tweaks and commands.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Customise your HUD, shops and social tools.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.11.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.11.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798761155",
-    "Changelog": "Skip recognised player and NPC dialogue gestures and their action waits. Use the selected NPC during ordinary dialogue when the scene target is missing. Preserve cinematics, movement and general scene timers."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.12.0/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.12.0/FCCommands-plugin.zip",
+    "LastUpdate": "1798761554",
+    "Changelog": "Added Retainer Transfer under Game. Ctrl-click Deposit all to sort your bags before depositing, or Withdraw all to transfer back. Includes Pause, optional crystals and transfer statistics. Disable standalone Retainer Transfer to use these controls."
   }
 ]

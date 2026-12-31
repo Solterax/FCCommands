@@ -8,6 +8,14 @@ Extra Commands and FC Commands update in place. The internal ID stays FCCommands
 
 Open `/utility`, `/utilitybelt` or the Dalamud settings gear. Search all tweaks or browse **All**, **Enabled** and the category tabs. Hover over a command or its checkbox for a short description. Check a row to register it and expand its title to change settings. New installations start with all tweaks off. Updates preserve saved choices, including leave permissions. Disabling a command releases its name immediately. The original `/extracommands` and `/fcsettings` shortcuts stay available.
 
+## Retainer Transfer
+
+Disable the standalone Retainer Transfer in `/xlplugins`, then enable **Game > Retainer Transfer** in `/utility`. Utility Belt hides its controls while the standalone plugin is loaded. On first enable it imports the standalone crystal preference when available.
+
+Open **Entrust or withdraw items** in either retainer layout. Ctrl-click **Deposit all** to sort your bags using the game sorter, then deposit in display order. When there are no pending sort conditions, Utility Belt requests ascending item ID. If the sort cannot be confirmed within eight seconds the deposit stops. Ctrl-click **Withdraw all** to move items the other way without sorting. **Include crystals** applies to both directions.
+
+Click **Pause** to stop issuing moves. A submitted move can still finish. Ctrl-click again to start from the current inventory. Only the four main bag pages, seven retainer pages and optional crystals are included. Closing the window or changing retainers stops the run. Stacks that cannot fit remain in place.
+
 ## Social and game tweaks
 
 - **Social** includes the Free Company commands. Friends List Search adds a search field beside the open Friends List. Combine parts of a character name and home world, such as `Keen Omega`. The filter follows list refreshes and online-first sorting. Clear the field or close the list to reset it.

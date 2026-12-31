@@ -37,6 +37,12 @@ internal static class ExtraRules
         options.Length == 3 && expected.Length == 3 && expected.All(s => !string.IsNullOrWhiteSpace(s)) &&
         options.Select(s => s.Trim()).SequenceEqual(expected.Select(s => s.Trim()));
 
+    internal static int BagIndex(ushort page,ushort slot) =>
+        page < 4 && slot < 35 ? page * 35 + slot : -1;
+
+    internal static bool SortReady(bool observed,long now,long settleAt,int function,int percent) =>
+        observed && now >= settleAt && function < 0 && percent == 100;
+
     internal static bool RecentDialogue(bool sameActorsAndZone,long ageMs) =>
         sameActorsAndZone && ageMs is >= 0 and <= 4000;
 

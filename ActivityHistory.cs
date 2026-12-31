@@ -6,6 +6,8 @@ namespace FCCommands;
 
 internal readonly record struct WorkSample(long Started, long Bytes)
 {
+    internal Counter Measure(bool confirmed) => new(1,confirmed ? 1 : 0,Stopwatch.GetElapsedTime(Started).TotalMilliseconds,
+        Math.Max(0,GC.GetAllocatedBytesForCurrentThread() - Bytes));
     internal static WorkSample Start() => new(Stopwatch.GetTimestamp(), GC.GetAllocatedBytesForCurrentThread());
 }
 
@@ -22,6 +24,7 @@ internal sealed class Totals
     public Dictionary<string,long> Copies { get; set; } = new();
     public Dictionary<string,long> Purchased { get; set; } = new();
     public Dictionary<string,long> Spent { get; set; } = new();
+    public Dictionary<string,long> Transfers { get; set; } = new();
     public List<double> MapTimes { get; set; } = new();
 
     internal void Merge(Totals delta)
@@ -31,6 +34,7 @@ internal sealed class Totals
         foreach (var (key,value) in delta.Copies) Copies[key] = Copies.GetValueOrDefault(key)+value;
         foreach (var (key,value) in delta.Purchased) Purchased[key] = Purchased.GetValueOrDefault(key)+value;
         foreach (var (key,value) in delta.Spent) Spent[key] = Spent.GetValueOrDefault(key)+value;
+        foreach (var (key,value) in delta.Transfers) Transfers[key] = Transfers.GetValueOrDefault(key)+value;
         MapTimes.AddRange(delta.MapTimes);
         if (MapTimes.Count > 20) MapTimes.RemoveRange(0, MapTimes.Count - 20);
     }
@@ -52,6 +56,7 @@ internal sealed class Totals
         foreach (var (name,c) in Tasks.OrderByDescending(x=>x.Value.Runs))
             sb.AppendLine($"{name} | {c.Runs} | {c.Confirmed} | {c.Milliseconds:F3} | {c.Milliseconds/Math.Max(1,c.Runs):F3} | {c.Bytes}");
         sb.AppendLine(Trend());
+        foreach (var (key,value) in Transfers) sb.AppendLine($"Transfer | {key} | {value}");
         foreach (var (key,value) in Copies) sb.AppendLine($"Copied | {key} | {value}");
         foreach (var (key,value) in Purchased) sb.AppendLine($"Bought | {key} | {value}");
         foreach (var (key,value) in Spent) sb.AppendLine($"Spent | {key} | {value}");
@@ -83,7 +88,7 @@ internal sealed class ActivityHistory : IDisposable
         try
         {
             var data = JsonSerializer.Deserialize<Totals>(File.ReadAllText(path));
-            return data is { Tasks: not null, Items: not null, Copies: not null, Purchased: not null, Spent: not null, MapTimes: not null } ? data :
+            return data is { Tasks: not null, Items: not null, Copies: not null, Purchased: not null, Spent: not null, Transfers: not null, MapTimes: not null } ? data :
                 throw new InvalidDataException("Invalid activity file");
         }
         catch (FileNotFoundException) { return new(); }
@@ -92,8 +97,12 @@ internal sealed class ActivityHistory : IDisposable
 
     internal void Record(string task, WorkSample start, bool confirmed, string? item = null)
     {
-        var cost = new Counter(1,confirmed ? 1 : 0,Stopwatch.GetElapsedTime(start.Started).TotalMilliseconds,
-            Math.Max(0,GC.GetAllocatedBytesForCurrentThread() - start.Bytes));
+        RecordCost(task,start.Measure(confirmed),item);
+    }
+
+    internal void RecordCost(string task,Counter cost,string? item = null,int transferred = 0)
+    {
+        bool confirmed = cost.Confirmed > 0;
         lock (gate)
         {
             Add(session);
@@ -107,7 +116,12 @@ internal sealed class ActivityHistory : IDisposable
                 if (totals.MapTimes.Count >= 20) totals.MapTimes.RemoveAt(0);
                 totals.MapTimes.Add(cost.Milliseconds);
             }
-            if (item != null && task == "Copy item name")
+            if (transferred > 0 && item != null && confirmed)
+            {
+                string key = $"{task} · {item}";
+                totals.Transfers[key] = totals.Transfers.GetValueOrDefault(key)+transferred;
+            }
+            else if (item != null && task == "Copy item name")
             {
                 if (confirmed) totals.Copies[item] = totals.Copies.GetValueOrDefault(item)+1;
             }

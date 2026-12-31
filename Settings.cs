@@ -71,6 +71,7 @@ public sealed unsafe partial class Plugin
         if (!open) positioning = false;
         DrawBanners();
         if (positioning) return;
+        if (config.RetainerTransfer) DrawTransfer();
         if (!open && !guideOpen && !config.FriendSearch) return;
         using var style = new CommandStyle(Palette);
         DrawFriendSearch();
@@ -192,6 +193,9 @@ public sealed unsafe partial class Plugin
         foreach (var (key,value) in totals.Spent) Pair("Spent",$"{value:N0} {key}");
         if (ImGui.CollapsingHeader("Confirmed purchases by item"))
             foreach (var (key,value) in totals.Purchased.OrderByDescending(x=>x.Value)) Wrapped($"{key} · {value:N0}");
+        if (totals.Transfers.Count > 0 && ImGui.CollapsingHeader("Retainer transfers by item"))
+            foreach (var (name,count) in totals.Transfers.OrderByDescending(x=>x.Value))
+                Wrapped($"{name} · {count:N0}");
         Heading("Work performed");
         var sum = totals.Sum;
         Pair("Active time",$"{sum.Milliseconds:N2} ms");

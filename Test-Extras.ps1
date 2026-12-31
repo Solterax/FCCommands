@@ -11,6 +11,12 @@ public static class ExtraTests
             Assert(!ExtraRules.Gesture(key),key);
         Assert(ExtraRules.RecentDialogue(true,1000),"same dialogue");
         Assert(!ExtraRules.RecentDialogue(false,0) && !ExtraRules.RecentDialogue(true,4001),"changed NPC or stale line");
+        Assert(ExtraRules.BagIndex(0,0)==0 && ExtraRules.BagIndex(3,34)==139,"bag range");
+        Assert(ExtraRules.BagIndex(4,0)<0 && ExtraRules.BagIndex(0,35)<0,"invalid bag coordinates");
+        Assert(ExtraRules.SortReady(true,500,500,-1,100),"completed sort");
+        Assert(!ExtraRules.SortReady(false,500,500,-1,100),"stale sort");
+        Assert(!ExtraRules.SortReady(true,499,500,-1,100),"settling");
+        Assert(!ExtraRules.SortReady(true,500,500,0,100) && !ExtraRules.SortReady(true,500,500,-1,99),"busy sorter");
         static void Assert(bool ok,string reason) { if(!ok) throw new Exception(reason); }
         Assert(ExtraRules.MatchesFriend(["ean","omega"],"Jean Doe","Omega"),"combined search");
         Assert(ExtraRules.MatchesFriend(["OME"],"Jean Doe","Omega"),"world search");
@@ -65,7 +71,7 @@ public static class ExtraTests
 Add-Type -TypeDefinition ("#nullable enable`nusing System; using System.Linq;" + [Environment]::NewLine + $source)
 [FCCommands.ExtraTests]::Check()
 $rows = Get-Content (Join-Path $PSScriptRoot Tweaks.cs) -Raw
-foreach ($key in 'friends','banners','objectives','emotes','playerAnimations','turn','fade','easy','mismatch','purchase','shop') {
+foreach ($key in 'friends','transfer','banners','objectives','emotes','playerAnimations','turn','fade','easy','mismatch','purchase','shop') {
     if (!$rows.Contains('"' + $key + '" => "') -or !($rows.Contains('","' + $key + '","') -or $rows.Contains('Row("' + $key + '","'))) { throw "Missing row or hover description for $key" }
 }
 if ($rows -notmatch '(?s)Option\("##enable".*?Tooltip\(hint\);.*?CollapsingHeader\(title.*?Tooltip\(hint\);') { throw 'Missing hover target' }

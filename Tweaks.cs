@@ -26,6 +26,8 @@ public sealed partial class Config
     public HashSet<string> Exact { get; set; } = [];
     public bool Travel { get; set; } = true;
     public int SearchDelay { get; set; } = 1000;
+    public bool RetainerTransfer { get; set; }
+    public bool? TransferCrystals { get; set; }
     public bool CopyItemName { get; set; }
     public bool CopyNotice { get; set; }
     public bool ItemMenu { get; set; } = true;
@@ -114,6 +116,7 @@ public sealed unsafe partial class Plugin
         "easy" => "Select Very Easy when the game offers it. You still start the battle.",
         "purchase" => "Automatically click OK on verified English NPC gil purchases, including Bulk Buy. This spends gil.",
         "mismatch" => "Automatically confirm temporary job and level warnings in NPC shops. This can complete the purchase.",
+        "transfer" => "Ctrl-click to sort and deposit your bags or withdraw from the open retainer. Click Pause to stop.",
         "emotes" => "Skip NPC dialogue gestures and emote waits. Excludes cinematics and general timers.",
         "playerAnimations" => "Skip your dialogue gestures, emote waits, turns and gaze delays when talking to NPCs. Excludes cinematics.",
         "fade" => "Stop waiting for NPC transparency changes outside cinematics. Dialogue may overlap.",
@@ -203,6 +206,7 @@ public sealed unsafe partial class Plugin
             Option("Only tracked quests",config.TrackedOnly,v => config.TrackedOnly = v);
         });
         Group("Game", "/itemuses","/resetin");
+        Extra("Game","transfer","Retainer Transfer",config.RetainerTransfer,EnableTransfer,TransferOptions);
         Extra("Game","emotes","Skip NPC Emotes",config.SkipEmote,v => { config.SkipEmote = v; SyncSceneHooks(); });
         if (config.ShowCaution)
         {

@@ -6,6 +6,7 @@ $asm = [Reflection.Assembly]::LoadFrom("$PSScriptRoot/$Build/FCCommands.dll")
 $flags = [Reflection.BindingFlags]'Static,NonPublic'
 $commands = $asm.GetType('FCCommands.Plugin').GetField('descriptions',$flags).GetValue($null)
 $type = $asm.GetType('FCCommands.Config')
+if ([Activator]::CreateInstance($type).RetainerTransfer) {throw 'Transfer must start disabled'}
 $factory = $type.GetMethod('ForInstall',$flags)
 $fresh = $factory.Invoke($null,@($null,$commands.Keys))
 $show=$type.GetMethod('ShowCommand',[Reflection.BindingFlags]'Instance,NonPublic')
