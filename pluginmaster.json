@@ -3,7 +3,7 @@
     "Author": "Solterax",
     "Name": "Utility Belt",
     "InternalName": "FCCommands",
-    "AssemblyVersion": "2.10.0.0",
+    "AssemblyVersion": "2.10.1.0",
     "Description": "Open Utility Belt with /utility or /utilitybelt to choose your tweaks and commands.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Solterax/FCCommands",
@@ -24,9 +24,9 @@
     "LoadPriority": 0,
     "Punchline": "Customise your HUD, shops and social tools.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.10.0/FCCommands-plugin.zip",
-    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.10.0/FCCommands-plugin.zip",
-    "LastUpdate": "1798760180",
-    "Changelog": "Added optional player emote, turn and gaze wait skipping in NPC dialogue under Game with advanced tweaks enabled. Dialogue skips are logged. /xlcheck now lists every update before the summary."
+    "DownloadLinkInstall": "https://github.com/Solterax/FCCommands/releases/download/v2.10.1/FCCommands-plugin.zip",
+    "DownloadLinkUpdate": "https://github.com/Solterax/FCCommands/releases/download/v2.10.1/FCCommands-plugin.zip",
+    "LastUpdate": "1798760611",
+    "Changelog": "Added bounded dialogue diagnostics for player and NPC emotes, timeline playback, queued tasks and skipped or rejected waits. Existing skip rules are unchanged."
   }
 ]

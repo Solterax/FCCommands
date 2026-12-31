@@ -27,6 +27,13 @@ public static class ExtraTests
         Assert(ExtraRules.ShopOwner(9,8,7,true),"active gil shop with indirect parent");
         Assert(!ExtraRules.ShopOwner(9,8,7,false),"unrelated owner");
         Assert(ExtraRules.ShopOwner(9,7,7,false),"direct host");
+        Assert(ExtraRules.PlaybackChanged(true,0,0,[0],[0]),"initial snapshot");
+        Assert(!ExtraRules.PlaybackChanged(false,0,0,[8092,604],[8092,604]),"unchanged frame");
+        Assert(ExtraRules.PlaybackChanged(false,0,0,[8092,604],[4799,604]),"playback without emote");
+        Assert(ExtraRules.PlaybackChanged(false,263,0,[8092],[8092]),"emote ended");
+        Assert(!ExtraRules.RepeatTrace(1499,0) && ExtraRules.RepeatTrace(1500,0),"repeat throttle");
+        Assert(ExtraRules.SkipBlock(true,true,false,false,true)=="scheduled cutscene","scheduler");
+        Assert(ExtraRules.SkipBlock(true,false,false,false,false)=="no occupied interaction flag","missing interaction");
         const string boots = "pair of bronze sollerets";
         const string buy = "Purchase 1 pair of bronze sollerets for 268 gil?";
         Assert(ExtraRules.GilPurchase(buy,1,268,boots),"logged bronze sollerets");
@@ -45,7 +52,7 @@ public static class ExtraTests
         for (int mask=0;mask<32;mask++)
             Assert(ExtraRules.PlayerDialogue((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==(mask==23),"player scope");
         for (int mask=0;mask<32;mask++)
-            Assert(ExtraRules.CanSkip((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==(mask==3),"scene guard");
+            Assert((ExtraRules.SkipBlock((mask&1)!=0,(mask&2)!=0,(mask&4)!=0,(mask&8)!=0,(mask&16)!=0)==null)==(mask==3),"scene guard");
     }
 }
 '@

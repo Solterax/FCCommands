@@ -40,6 +40,13 @@ internal static class ExtraRules
     internal static bool PlayerDialogue(bool enabled,bool local,bool npcScene,bool combat,bool allowedWait) =>
         enabled && local && npcScene && !combat && allowedWait;
 
-    internal static bool CanSkip(bool eligible, bool interaction, bool cinematic, bool loading, bool activeScene) =>
-        eligible && interaction && !cinematic && !loading && !activeScene;
+    internal const int TraceLimit = 96;
+    internal static bool RepeatTrace(long now,long last) => now-last >= 1500;
+    internal static bool PlaybackChanged(bool initial,ushort previous,ushort current,
+        ReadOnlySpan<ushort> before,ReadOnlySpan<ushort> after) =>
+        initial || previous != current || !before.SequenceEqual(after);
+
+    internal static string? SkipBlock(bool eligible,bool interaction,bool cinematic,bool loading,bool activeScene) =>
+        !eligible ? "actor or option excluded" : loading ? "loading" : cinematic ? "cinematic flag" :
+        activeScene ? "scheduled cutscene" : !interaction ? "no occupied interaction flag" : null;
 }

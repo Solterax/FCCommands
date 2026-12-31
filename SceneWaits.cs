@@ -60,9 +60,29 @@ public sealed unsafe partial class Plugin
                 hook = interop.HookFromAddress<WaitCheck>(scanner.ScanText(signature), (task,scene,actor) =>
                 {
                     int result = hook!.Original(task,scene,actor);
-                    if (result != 0 || task == null || task->Type != type || actor == null || scene == 0) return result;
-                    try { return ShortenWait(type,task,scene,actor) ? 1 : result; }
-                    catch { return result; }
+                    try
+                    {
+                        if (!framework.IsInFrameworkUpdateThread)
+                        {
+                            TraceDecision(type,"unknown","off framework thread");
+                            return result;
+                        }
+                        var label = actor == null ? "missing" : objects.LocalPlayer?.Address == (nint)actor ? "player" :
+                            actor->ObjectKind == ObjectKind.EventNpc ? "NPC" : "other";
+                        if (result != 0 || task == null || task->Type != type || actor == null || scene == 0)
+                        {
+                            TraceDecision(type,label,result != 0 ? "already complete" : task == null ? "missing task" :
+                                task->Type != type ? "task type mismatch" : actor == null ? "no actor" : "no scene");
+                            return result;
+                        }
+                        return ShortenWait(type,task,scene,actor,label) ? 1 : result;
+                    }
+                    catch (Exception ex)
+                    {
+                        try { TraceDecision(type,"unknown",ex.GetType().Name); }
+                        catch { /* Never let logging throw through a game callback. */ }
+                        return result;
+                    }
                 });
                 hook.Enable();
                 sceneHooks.Add(type,hook);
@@ -71,28 +91,37 @@ public sealed unsafe partial class Plugin
             catch (Exception ex)
             {
                 hook?.Dispose();
+                sceneLog.Warning(ex,"Could not enable dialogue hook {Wait}",type);
                 Warn($"Disabled {type}. No compatible scene handler ({ex.GetType().Name}).");
                 return false;
             }
         }
     }
 
-    private bool ShortenWait(EventSceneTaskType type,EventSceneTaskInterface* task,nint scene,GameObject* actor)
+    private bool ShortenWait(EventSceneTaskType type,EventSceneTaskInterface* task,nint scene,GameObject* actor,string label)
     {
-        if (!framework.IsInFrameworkUpdateThread || objects.LocalPlayer is not { } me) return false;
+        bool Reject(string reason)
+        {
+            TraceDecision(type,label,reason);
+            return false;
+        }
+        if (objects.LocalPlayer is not { } me) return Reject("no local player");
         var scheduler = ScheduleManagement.Instance();
         var events = EventFramework.Instance();
-        if (scheduler == null || events == null) return false;
+        if (scheduler == null || events == null) return Reject("scene services unavailable");
         bool local = (nint)actor == me.Address;
         bool eligible;
         if (local)
         {
-            if (!config.ShowCaution || !config.SkipPlayerAnimations) return false;
+            if (!config.ShowCaution || !config.SkipPlayerAnimations) return Reject("player option disabled");
             var target = objects.SearchById(events->SceneGameObjectId.Id);
             eligible = ExtraRules.PlayerDialogue(config.SkipPlayerAnimations,local,
                 target?.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc,
                 conditions[ConditionFlag.InCombat],
                 type is EventSceneTaskType.WaitForEmote or EventSceneTaskType.WaitForTurn or EventSceneTaskType.WaitForLookAt);
+            if (!eligible) return Reject(target == null ? "scene target unresolved" :
+                target.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc ? "scene target not NPC" :
+                conditions[ConditionFlag.InCombat] ? "in combat" : "unsupported player wait");
         }
         else
         {
@@ -104,22 +133,27 @@ public sealed unsafe partial class Plugin
                 _ => false
             });
         }
-        if (!ExtraRules.CanSkip(eligible,
+        var reason = ExtraRules.SkipBlock(eligible,
             conditions[ConditionFlag.OccupiedInEvent] || conditions[ConditionFlag.OccupiedInQuestEvent],
-            cinematic,loading,scheduler->IsCutScenePlaying())) return false;
+            cinematic,loading,scheduler->IsCutScenePlaying());
+        if (reason != null) return Reject(reason);
         foreach (var other in events->EventSceneModule.TaskManager.Tasks)
         {
             var queued = other.Value;
             if (queued != null && queued->Type is EventSceneTaskType.PrepareCutScene or EventSceneTaskType.PlayCutScene or
                 EventSceneTaskType.PostCutScene or EventSceneTaskType.PlayStaffRoll or EventSceneTaskType.WaitForCameraPan or
                 EventSceneTaskType.WaitForCameraDolly or EventSceneTaskType.WaitForCameraOrbit or EventSceneTaskType.WaitForCameraZoom or
-                EventSceneTaskType.WaitForCameraGyro) return false;
+                EventSceneTaskType.WaitForCameraGyro) return Reject($"protected task {queued->Type}");
         }
         var timer = WorkSample.Start();
         if (type == EventSceneTaskType.WaitForEmote)
         {
-            if (endEmote == null) return false;
+            if (endEmote == null) return Reject("emote end handler unavailable");
+            var character = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor;
+            ushort before = character->EmoteController.EmoteId;
             endEmote(task,scene,actor);
+            sceneLog.Information("Dialogue emote end requested: {Actor} before={Before} after={After}",
+                label,before,character->EmoteController.EmoteId);
         }
         activity.Record(local
             ? type == EventSceneTaskType.WaitForEmote ? "Player dialogue emotes ended" : "Player dialogue turn and gaze waits skipped"

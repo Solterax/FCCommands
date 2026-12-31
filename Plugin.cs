@@ -290,6 +290,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         activity.Tick();
         UpdateShopping();
         UpdateExtras();
+        ObserveDialogue();
         if (joining is { } wait)
         {
             var action = wait.Poll(objects.LocalPlayer == null ? 0 : player.ContentId,
