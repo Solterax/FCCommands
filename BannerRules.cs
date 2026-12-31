@@ -23,6 +23,9 @@ internal static class BannerRules
     internal static Vector2 FromCenter(Vector2 legacy,Vector2 screen,Vector2 preview) =>
         (Center(legacy,screen,preview)-new Vector2(0,preview.Y*.5f))/screen;
 
+    internal static float Opacity(int percent,float visibility) =>
+        Math.Clamp(percent,0,100)/100f*visibility;
+
     internal static float GlassStrength(int percent,float visibility) =>
         Math.Clamp(percent,1,100)*.01f*Math.Clamp(visibility,0,1);
 

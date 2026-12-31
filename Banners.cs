@@ -10,6 +10,7 @@ namespace FCCommands;
 public sealed partial class Config
 {
     public bool Banners { get; set; }
+    public int BannerOpacity { get; set; } = 100;
     public bool BannerGlass { get; set; }
     public int BannerBlur { get; set; } = 55;
     public bool BannerIcons { get; set; } = true;
@@ -72,7 +73,7 @@ public sealed unsafe partial class Plugin
 
     private bool positioning;
     private Vector2 placement;
-    private int previewScale;
+    private int previewScale, previewOpacity;
     private double nextScan;
     private ulong bannerPlayer;
 
@@ -82,12 +83,15 @@ public sealed unsafe partial class Plugin
         {
             placement = new(config.BannerX,config.BannerTop ?? config.BannerY);
             previewScale = Math.Clamp(config.BannerScale,50,200);
+            previewOpacity = Math.Clamp(config.BannerOpacity,0,100);
             examples.Clear();
             positioning = true;
         }
         Tooltip("Drag and resize example banners, even while the tweak is off.");
         Option("Force all debuffs to use my default",config.ForceBannerDefault,v => config.ForceBannerDefault = v);
         Tooltip("Use the saved All banners gradient everywhere. Turn off to restore individual colours.");
+        Slider("Opacity (%)",config.BannerOpacity,0,100,v => config.BannerOpacity = v);
+        Tooltip("Fade the entire banner, including the text, icons and glass. 100% keeps your saved gradient opacity.");
         Option("Frosted glass background",config.BannerGlass,v => config.BannerGlass = v);
         Tooltip("Blur the game behind each banner and soften the gradient. May increase GPU usage.");
         if (config.BannerGlass)
@@ -271,8 +275,11 @@ public sealed unsafe partial class Plugin
             ImGui.SetNextItemWidth(Unit*11);
             ImGui.SliderInt("Scale",ref previewScale,50,200,"%d%%");
             previewScale = Math.Clamp(previewScale,50,200);
-            if (CommandStyle.Button(Palette,"Default")) { placement = BannerRules.Default; previewScale = 100; }
-            Tooltip("Restore the starting position and 100% scale.");
+            ImGui.SetNextItemWidth(Unit*11);
+            ImGui.SliderInt("Opacity",ref previewOpacity,0,100,"%d%%");
+            previewOpacity = Math.Clamp(previewOpacity,0,100);
+            if (CommandStyle.Button(Palette,"Default")) { placement = BannerRules.Default; previewScale = previewOpacity = 100; }
+            Tooltip("Restore the starting position, 100% scale and 100% opacity.");
             ImGui.SameLine();
             if (CommandStyle.Button(Palette,"Lock position"))
             {
@@ -280,10 +287,11 @@ public sealed unsafe partial class Plugin
                 config.BannerX = saved.X;
                 config.BannerTop = saved.Y;
                 config.BannerScale = previewScale;
+                config.BannerOpacity = previewOpacity;
                 positioning = false;
                 Save();
             }
-            Tooltip("Save placement and scale and return to Utility Belt.");
+            Tooltip("Save placement, scale and opacity and return to Utility Belt.");
         }
         ImGui.End();
     }
@@ -300,7 +308,8 @@ public sealed unsafe partial class Plugin
         float age = (float)(now-b.Born);
         float enter = Math.Clamp(age/.28f,0,1);
         float fade = b.Removed == 0 ? 1 : BannerRules.Fade(now-b.Removed);
-        float alpha = enter*fade;
+        float alpha = BannerRules.Opacity(positioning ? previewOpacity : config.BannerOpacity,enter*fade);
+        if (alpha <= 0) return;
         float width = 28*s;
         float h = b.Height;
         var theme = Palette;
