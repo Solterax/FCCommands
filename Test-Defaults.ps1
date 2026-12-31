@@ -8,6 +8,15 @@ $commands = $asm.GetType('FCCommands.Plugin').GetField('descriptions',$flags).Ge
 $type = $asm.GetType('FCCommands.Config')
 $factory = $type.GetMethod('ForInstall',$flags)
 $fresh = $factory.Invoke($null,@($null,$commands.Keys))
+$show=$type.GetMethod('ShowCommand',[Reflection.BindingFlags]'Instance,NonPublic')
+$legacy = [Activator]::CreateInstance($type)
+foreach ($cfg in $fresh,$legacy) {
+    $visible=@($commands.Keys | Where-Object { $show.Invoke($cfg,@([string]$_)) })
+    if (($visible | Sort-Object) -join ',' -ne '/utility,/utilitybelt') {throw 'Installer command list'}
+}
+[void]$legacy.ListedCommands.Add('/resetin')
+if (!$show.Invoke($legacy,@('/resetin')) -or $legacy.Disabled.Count) {throw 'Listing changed command registration'}
+"Only /utility and /utilitybelt listed by default on new and existing installs"
 $active = @($commands.Keys | Where-Object { !$fresh.Disabled.Contains($_) })
 if (($active | Sort-Object) -join ',' -ne '/extracommands,/fcsettings,/utility,/utilitybelt' -or
     $fresh.FriendSearch -or $fresh.Banners -or $fresh.Objectives -or $fresh.Mismatch -or $fresh.SkipNpcPurchases -or $fresh.VeryEasy -or

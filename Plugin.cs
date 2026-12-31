@@ -83,8 +83,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private static readonly Dictionary<string,string> descriptions = new()
     {
-        ["/utility"] = "Open Utility Belt tweaks.",
-        ["/utilitybelt"] = "Open Utility Belt tweaks.",
+        ["/utility"] = "Open Utility Belt.",
+        ["/utilitybelt"] = "Open Utility Belt.",
         ["/extracommands"] = "Compatibility shortcut for /utilitybelt.",
         ["/xlcheck"] = "Preview available plugin updates.",
         ["/xlupdate"] = "Install eligible updates except Utility Belt.",
@@ -105,7 +105,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         if (registered.Remove(command)) commands.RemoveHandler(command);
         if (!Enabled(command)) return;
-        if (commands.AddHandler(command, new CommandInfo(Run) { HelpMessage = descriptions[command], ShowInHelp = !config.Hidden.Contains(command) }))
+        if (commands.AddHandler(command, new CommandInfo(Run) { HelpMessage = descriptions[command], ShowInHelp = config.ShowCommand(command) }))
             registered.Add(command);
         else Warn($"Another plugin already owns {command}.");
     }

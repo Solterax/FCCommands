@@ -19,7 +19,10 @@ public sealed partial class Config
     }
 
     public HashSet<string> Disabled { get; set; } = [];
-    public HashSet<string> Hidden { get; set; } = [];
+    // The installer and Dalamud help share a visibility flag, separate from registration.
+    public HashSet<string> ListedCommands { get; set; } = [];
+    internal bool ShowCommand(string name) =>
+        name is "/utility" or "/utilitybelt" || ListedCommands.Contains(name);
     public HashSet<string> Exact { get; set; } = [];
     public bool Travel { get; set; } = true;
     public int SearchDelay { get; set; } = 1000;
@@ -249,9 +252,9 @@ public sealed unsafe partial class Plugin
                     }
                     if (!expanded) continue;
                     Wrapped(descriptions[name]);
-                    Option("Show in Dalamud help",!config.Hidden.Contains(name),v =>
+                    Option("Show in installer and Dalamud help",config.ShowCommand(name),v =>
                     {
-                        if (v) config.Hidden.Remove(name); else config.Hidden.Add(name);
+                        if (v) config.ListedCommands.Add(name); else config.ListedCommands.Remove(name);
                         RefreshCommand(name);
                     });
                     if (name is "/xlfind" or "/xlcommands" or "/xlrepo" or "/xlpluginversion")
