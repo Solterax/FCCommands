@@ -23,6 +23,9 @@ internal static class BannerRules
     internal static Vector2 FromCenter(Vector2 legacy,Vector2 screen,Vector2 preview) =>
         (Center(legacy,screen,preview)-new Vector2(0,preview.Y*.5f))/screen;
 
+    internal static float GlassStrength(int percent,float visibility) =>
+        Math.Clamp(percent,1,100)*.01f*Math.Clamp(visibility,0,1);
+
     internal static int Stacks(int maximum,int param) =>
         maximum > 1 && (param & 255) <= maximum ? param & 255 : 0;
     internal static bool Show(int category,float seconds,bool untimed) =>

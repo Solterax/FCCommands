@@ -13,7 +13,7 @@ if (($active | Sort-Object) -join ',' -ne '/extracommands,/fcsettings,/utility,/
     $fresh.FriendSearch -or $fresh.Banners -or $fresh.Objectives -or $fresh.Mismatch -or $fresh.SkipNpcPurchases -or $fresh.VeryEasy -or
     $fresh.ShowCaution -or $fresh.SkipEmote -or $fresh.SkipFade -or $fresh.SkipTurn -or
     $fresh.CopyItemName -or $fresh.BetterCommandInput -or $fresh.TrimCommandSpaces -or $fresh.ShopTools) { throw 'Unexpected first install defaults' }
-if ($fresh.BannerOrder -ne 0 -or $fresh.ForceBannerDefault -or !$fresh.BannerIcons -or $fresh.BannerGradients.Count) {throw 'Expected theme defaults'}
+if ($fresh.BannerGlass -or $fresh.BannerBlur -ne 55 -or $fresh.BannerOrder -ne 0 -or $fresh.ForceBannerDefault -or !$fresh.BannerIcons -or $fresh.BannerGradients.Count) {throw 'Expected theme defaults'}
 [Reflection.Assembly]::LoadFrom("$env:DALAMUD_HOME/Newtonsoft.Json.dll") | Out-Null
 $settings = [Newtonsoft.Json.JsonConvert]::DeserializeObject('{"BannerGradients":{"":{"Start":4294967295,"End":12345},"Poison":{"Start":0,"End":null}}}', $type)
 $json = [Newtonsoft.Json.JsonConvert]::SerializeObject($settings)

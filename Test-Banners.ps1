@@ -27,6 +27,8 @@ foreach ($mode in 0,1,2) {
 if ($t::Slot(.09) -ne 1 -or $t::Fade(.18) -ne 0 -or $t::Slot(.18) -ne 1 -or
     [Math]::Abs($t::Slot(.28)-.5) -gt .001 -or $t::Slot(.38) -ne 0) {throw 'Gap closed before fade or incomplete slide'}
 "Fixed fade slots and delayed gap closure passed"
+if ($t::GlassStrength(55,0) -ne 0 -or $t::GlassStrength(110,1) -ne 1 -or
+    [Math]::Abs($t::GlassStrength(60,.5)-.3) -gt .001) {throw 'Banner blur clamp and fade'}
 $duration=$t::Span(0,0,115,100)
 if ($duration -ne 15 -or $t::Span(115,15,115.03,105) -ne 15 -or $t::Span(115,15,120,110) -ne 10) {throw 'initial, jitter or refresh'}
 if ($t::Fraction(15,15) -ne 1 -or $t::Fraction(7.5,15) -ne .5 -or $t::Fraction(-1,15) -ne 0 -or $t::Fraction(1,0) -ne 0) {throw 'timer travel'}

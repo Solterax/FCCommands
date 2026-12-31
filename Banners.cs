@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
+using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
 using StatusRow = Lumina.Excel.Sheets.Status;
 
@@ -9,6 +10,8 @@ namespace FCCommands;
 public sealed partial class Config
 {
     public bool Banners { get; set; }
+    public bool BannerGlass { get; set; }
+    public int BannerBlur { get; set; } = 55;
     public bool BannerIcons { get; set; } = true;
     public bool BannerDetails { get; set; } = true;
     public bool BannerGlints { get; set; } = true;
@@ -85,6 +88,13 @@ public sealed unsafe partial class Plugin
         Tooltip("Drag and resize example banners, even while the tweak is off.");
         Option("Force all debuffs to use my default",config.ForceBannerDefault,v => config.ForceBannerDefault = v);
         Tooltip("Use the saved All banners gradient everywhere. Turn off to restore individual colours.");
+        Option("Frosted glass background",config.BannerGlass,v => config.BannerGlass = v);
+        Tooltip("Blur the game behind each banner and soften the gradient. May increase GPU usage.");
+        if (config.BannerGlass)
+        {
+            Slider("Blur strength (%)",config.BannerBlur,1,100,v => config.BannerBlur = v);
+            Tooltip("Adjust the blur behind the banner. Preview it with Position banners.");
+        }
         GradientOptions();
         Slider("Scale (%)",config.BannerScale,50,200,v => config.BannerScale = v);
         int order = Math.Clamp(config.BannerOrder,0,BannerOrders.Length-1);
@@ -305,6 +315,24 @@ public sealed unsafe partial class Plugin
         draw.PushClipRect(pos-new Vector2(0,.35f*s),pos+new Vector2(width*sweep,h+.35f*s),true);
         try
         {
+            if (config.BannerGlass && alpha > 0)
+            {
+                // Clip the native blur to the reveal and to the scrolling settings preview.
+                var min = Vector2.Max(pos,draw.GetClipRectMin());
+                var max = Vector2.Min(pos+new Vector2(width,h),draw.GetClipRectMax());
+                if (max.X-min.X >= 2 && max.Y-min.Y >= 2)
+                {
+                    var tint = theme[Tone.Surface];
+                    var light = theme[Tone.Controls];
+                    tint.W = .24f*alpha;
+                    light.W = .055f*alpha;
+                    ImGuiHelpers.AddBlurBehind(draw,min,max,BannerRules.GlassStrength(config.BannerBlur,alpha),
+                        Math.Min(s*.32f,Math.Min(max.X-min.X,max.Y-min.Y)*.5f),light,tint,.035f*alpha);
+                }
+                // Only change the local fill. User colours and opacity stay intact in settings.
+                accent.W *= .72f;
+                shade.W *= .68f;
+            }
             Band(0,s*2,0,h,Ink(accent,0),Ink(accent,1));
             Band(s*2,s*22,0,h,Ink(accent,1),Ink(shade,1));
             Band(s*22,width,0,h,Ink(shade,1),Ink(shade,0));

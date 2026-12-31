@@ -34,6 +34,8 @@ In `/utility` open Game and expand Debuff Banners. Choose Position banners to dr
 
 Debuffs start with automatic colours based on their effect or icon. **Force all debuffs to use my default** applies the saved All banners gradient everywhere, using slate for unset colours. Switch it off to restore individual gradients. No overrides are deleted.
 
+Enable **Frosted glass background** to blur the scene behind each banner. Adjust **Blur strength (%)** and use **Position banners** to preview the effect. Glass softens the gradient without changing saved colours. It is off by default and can increase GPU usage.
+
 Under **Banner gradients**, choose **All banners** or search for a debuff. Start controls the left colour and End controls the right. Each supports opacity. Preview the result and select **Save gradient** before switching selections. Individual colours override the shared gradient. Reset one end to inherit it, or use Default and save to clear both overrides. Effects sharing the same display name use the same gradient.
 
 ## NPC shops
