@@ -11,6 +11,7 @@ public sealed partial class Config
 {
     public bool Banners { get; set; }
     public int BannerOpacity { get; set; } = 100;
+    public int BannerBackgroundOpacity { get; set; } = 100;
     public bool BannerGlass { get; set; }
     public int BannerBlur { get; set; } = 55;
     public bool BannerIcons { get; set; } = true;
@@ -73,7 +74,7 @@ public sealed unsafe partial class Plugin
 
     private bool positioning;
     private Vector2 placement;
-    private int previewScale, previewOpacity;
+    private int previewScale, previewOpacity, previewBackground;
     private double nextScan;
     private ulong bannerPlayer;
 
@@ -84,14 +85,17 @@ public sealed unsafe partial class Plugin
             placement = new(config.BannerX,config.BannerTop ?? config.BannerY);
             previewScale = Math.Clamp(config.BannerScale,50,200);
             previewOpacity = Math.Clamp(config.BannerOpacity,0,100);
+            previewBackground = Math.Clamp(config.BannerBackgroundOpacity,0,100);
             examples.Clear();
             positioning = true;
         }
         Tooltip("Drag and resize example banners, even while the tweak is off.");
         Option("Force all debuffs to use my default",config.ForceBannerDefault,v => config.ForceBannerDefault = v);
         Tooltip("Use the saved All banners gradient everywhere. Turn off to restore individual colours.");
-        Slider("Opacity (%)",config.BannerOpacity,0,100,v => config.BannerOpacity = v);
+        Slider("Overall opacity (%)",config.BannerOpacity,0,100,v => config.BannerOpacity = v);
         Tooltip("Fade the entire banner, including the text, icons and glass. 100% keeps your saved gradient opacity.");
+        Slider("Background opacity (%)",config.BannerBackgroundOpacity,0,100,v => config.BannerBackgroundOpacity = v);
+        Tooltip("Fade the gradient and frosted glass independently of text, icons and timers.");
         Option("Frosted glass background",config.BannerGlass,v => config.BannerGlass = v);
         Tooltip("Blur the game behind each banner and soften the gradient. May increase GPU usage.");
         if (config.BannerGlass)
@@ -276,9 +280,12 @@ public sealed unsafe partial class Plugin
             ImGui.SliderInt("Scale",ref previewScale,50,200,"%d%%");
             previewScale = Math.Clamp(previewScale,50,200);
             ImGui.SetNextItemWidth(Unit*11);
-            ImGui.SliderInt("Opacity",ref previewOpacity,0,100,"%d%%");
+            ImGui.SliderInt("Overall opacity",ref previewOpacity,0,100,"%d%%");
             previewOpacity = Math.Clamp(previewOpacity,0,100);
-            if (CommandStyle.Button(Palette,"Default")) { placement = BannerRules.Default; previewScale = previewOpacity = 100; }
+            ImGui.SetNextItemWidth(Unit*11);
+            ImGui.SliderInt("Background opacity",ref previewBackground,0,100,"%d%%");
+            previewBackground = Math.Clamp(previewBackground,0,100);
+            if (CommandStyle.Button(Palette,"Default")) { placement = BannerRules.Default; previewScale = previewOpacity = previewBackground = 100; }
             Tooltip("Restore the starting position, 100% scale and 100% opacity.");
             ImGui.SameLine();
             if (CommandStyle.Button(Palette,"Lock position"))
@@ -288,6 +295,7 @@ public sealed unsafe partial class Plugin
                 config.BannerTop = saved.Y;
                 config.BannerScale = previewScale;
                 config.BannerOpacity = previewOpacity;
+                config.BannerBackgroundOpacity = previewBackground;
                 positioning = false;
                 Save();
             }
@@ -324,7 +332,11 @@ public sealed unsafe partial class Plugin
         draw.PushClipRect(pos-new Vector2(0,.35f*s),pos+new Vector2(width*sweep,h+.35f*s),true);
         try
         {
-            if (config.BannerGlass && alpha > 0)
+            float background = BannerRules.Opacity(positioning ? previewBackground : config.BannerBackgroundOpacity,1);
+            float glassAlpha = alpha*background;
+            accent.W *= background;
+            shade.W *= background;
+            if (config.BannerGlass && glassAlpha > 0)
             {
                 // Clip the native blur to the reveal and to the scrolling settings preview.
                 var min = Vector2.Max(pos,draw.GetClipRectMin());
@@ -333,10 +345,10 @@ public sealed unsafe partial class Plugin
                 {
                     var tint = theme[Tone.Surface];
                     var light = theme[Tone.Controls];
-                    tint.W = .24f*alpha;
-                    light.W = .055f*alpha;
-                    ImGuiHelpers.AddBlurBehind(draw,min,max,BannerRules.GlassStrength(config.BannerBlur,alpha),
-                        Math.Min(s*.32f,Math.Min(max.X-min.X,max.Y-min.Y)*.5f),light,tint,.035f*alpha);
+                    tint.W = .24f*glassAlpha;
+                    light.W = .055f*glassAlpha;
+                    ImGuiHelpers.AddBlurBehind(draw,min,max,BannerRules.GlassStrength(config.BannerBlur,glassAlpha),
+                        Math.Min(s*.32f,Math.Min(max.X-min.X,max.Y-min.Y)*.5f),light,tint,.035f*glassAlpha);
                 }
                 // Only change the local fill. User colours and opacity stay intact in settings.
                 accent.W *= .72f;

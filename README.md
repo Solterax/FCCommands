@@ -34,7 +34,7 @@ In `/utility` open Game and expand Debuff Banners. Choose Position banners to dr
 
 Debuffs start with automatic colours based on their effect or icon. **Force all debuffs to use my default** applies the saved All banners gradient everywhere, using slate for unset colours. Switch it off to restore individual gradients. No overrides are deleted.
 
-Adjust **Opacity (%)** from 0 to 100 in settings or Position banners. This fades the whole banner without changing the saved gradient. Lock position saves the preview opacity.
+Adjust **Overall opacity (%)** from 0 to 100 in settings or Position banners. This fades the whole banner without changing the saved gradient. **Background opacity (%)** further fades only the gradient and frosted glass. Set it to zero for a clear background with visible text, icons and timers. Lock position saves both values.
 
 Enable **Frosted glass background** to blur the scene behind each banner. Adjust **Blur strength (%)** and use **Position banners** to preview the effect. Glass softens the gradient without changing saved colours. It is off by default and can increase GPU usage.
 
